@@ -21,7 +21,7 @@ describe("shouldHandleAppLink", () => {
     "peacock://threads/env-1/thread-1",
     "peacock://pair?pairingUrl=x",
     "peacock-dev://settings/usage?tab=limits",
-    "https://app.peacock.invalid/threads/env/thread?prompt=Fix%20expo-development-client%20and%20t3code://expo-sharing",
+    "https://app.peacock.invalid/threads/env/thread?prompt=Fix%20expo-development-client%20and%20peacock://expo-sharing",
   ])("handles path-bearing URL %s", (url) => {
     expect(shouldHandleAppLink(url, true)).toBe(true);
   });
