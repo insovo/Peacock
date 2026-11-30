@@ -3904,7 +3904,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       "Peacock is an open-source desktop app for coding agents. Work with your existing agent subscriptions, review code changes, and run commands in your projects. Connect from desktop, web, or mobile to continue working remotely.",
     license: "MIT",
     homepage: yield* Config.String("PEACOCK_SITE_URL").pipe(
-      Config.withDefault("http://localhost:4173"),
+      Config.withDefault("https://github.com/insovo/Peacock"),
     ),
     author: DESKTOP_MAINTAINER,
     main: "apps/desktop/dist-electron/boot.cjs",

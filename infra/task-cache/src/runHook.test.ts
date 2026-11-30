@@ -8,6 +8,41 @@ import * as NodePath from "node:path";
 import { expect, it, vi } from "vite-plus/test";
 import startRunHook from "./runHook.ts";
 
+async function createInstallerFixture(root: string, endpoint: string) {
+  const home = NodePath.join(root, "home");
+  const scripts = NodePath.join(root, "infra/task-cache/scripts");
+  await NodeFSP.mkdir(home);
+  await NodeFSP.writeFile(NodePath.join(root, "package.json"), '{"type":"module"}');
+  await NodeFSP.writeFile(NodePath.join(root, ".task-cache.json"), JSON.stringify({ endpoint }));
+  for (const file of [
+    "scripts/install.ts",
+    "scripts/install-ci.ts",
+    "src/runHook.ts",
+    "src/remoteCache.ts",
+    "src/flush.ts",
+    "src/telemetry.ts",
+    "src/nativeHook.js",
+    "src/nativeRunHook.js",
+    "src/preload.mjs",
+  ]) {
+    const destination = NodePath.join(root, "infra/task-cache", file);
+    await NodeFSP.mkdir(NodePath.dirname(destination), { recursive: true });
+    await NodeFSP.copyFile(NodePath.join(import.meta.dirname, "..", file), destination);
+  }
+  return {
+    home,
+    scripts,
+    env: {
+      ...process.env,
+      HOME: home,
+      NODE_OPTIONS: "",
+      BASH_ENV: "",
+      VITE_PLUS_HOME: "",
+      VP_REMOTE_CACHE_URL: "",
+    },
+  };
+}
+
 it("sends telemetry from a detached flusher that the task runner does not wait for", async () => {
   const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "task-cache-flusher-"));
   const reports: string[] = [];
@@ -76,22 +111,24 @@ it("sends telemetry from a detached flusher that the task runner does not wait f
 });
 
 it("rejects invalid setup credentials before installing anything and never prints the token", async () => {
-  const home = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "task-cache-setup-"));
+  const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "task-cache-setup-"));
   const token = "private-credential-that-must-not-appear-in-output";
   const server = NodeHttp.createServer((_request, response) => response.writeHead(401).end());
   try {
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const address = server.address();
     if (!address || typeof address === "string") throw new Error("Missing HTTP address");
+    const endpoint = `http://127.0.0.1:${address.port}/projects/test`;
+    const { home, scripts, env } = await createInstallerFixture(root, endpoint);
     const result = await new Promise<{ code: number | null; output: string }>((resolve, reject) => {
       const child = NodeChildProcess.spawn(
         process.execPath,
-        [NodePath.join(import.meta.dirname, "../scripts/install.ts"), "--non-interactive"],
+        [NodePath.join(scripts, "install.ts"), "--non-interactive"],
         {
+          cwd: root,
           env: {
-            ...process.env,
-            HOME: home,
-            T3_CACHE_SETUP_URL: `http://127.0.0.1:${address.port}/projects/test`,
+            ...env,
+            T3_CACHE_SETUP_URL: endpoint,
             T3_CACHE_SETUP_NAME: "maria",
             T3_CACHE_SETUP_TOKEN: token,
           },
@@ -116,7 +153,7 @@ it("rejects invalid setup credentials before installing anything and never print
     await new Promise<void>((resolve, reject) =>
       server.close((error) => (error ? reject(error) : resolve())),
     );
-    await NodeFSP.rm(home, { recursive: true, force: true });
+    await NodeFSP.rm(root, { recursive: true, force: true });
   }
 });
 
@@ -162,54 +199,52 @@ it("does not start telemetry or create local state without cache credentials", a
 });
 
 it("installs without masking .profile and configures CI through bash", async () => {
-  const home = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "task-cache-login-"));
+  const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "task-cache-login-"));
   const server = NodeHttp.createServer((_request, response) => response.writeHead(204).end());
-  const run = (args: string[], env: NodeJS.ProcessEnv) =>
-    new Promise<string>((resolve, reject) => {
-      const child = NodeChildProcess.spawn(args[0]!, args.slice(1), {
-        env: { ...process.env, ...env, HOME: home, NODE_OPTIONS: "" },
-        stdio: ["ignore", "pipe", "pipe"],
-      });
-      let output = "";
-      child.stdout.on("data", (chunk) => {
-        output += chunk;
-      });
-      child.stderr.on("data", (chunk) => {
-        output += chunk;
-      });
-      child.once("error", reject);
-      child.once("close", (code) => (code === 0 ? resolve(output) : reject(new Error(output))));
-    });
   try {
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const address = server.address();
     if (!address || typeof address === "string") throw new Error("Missing HTTP address");
+    const endpoint = `http://127.0.0.1:${address.port}/projects/test`;
+    const fixture = await createInstallerFixture(root, endpoint);
+    const { home, scripts } = fixture;
+    const run = (args: string[], env: NodeJS.ProcessEnv) =>
+      new Promise<string>((resolve, reject) => {
+        const child = NodeChildProcess.spawn(args[0]!, args.slice(1), {
+          cwd: root,
+          env: { ...fixture.env, ...env },
+          stdio: ["ignore", "pipe", "pipe"],
+        });
+        let output = "";
+        child.stdout.on("data", (chunk) => {
+          output += chunk;
+        });
+        child.stderr.on("data", (chunk) => {
+          output += chunk;
+        });
+        child.once("error", reject);
+        child.once("close", (code) => (code === 0 ? resolve(output) : reject(new Error(output))));
+      });
     await NodeFSP.writeFile(NodePath.join(home, ".profile"), "export EXISTING_PROFILE=preserved\n");
     await NodeFSP.mkdir(NodePath.join(home, ".config/t3-task-cache"), { recursive: true });
     await NodeFSP.writeFile(
       NodePath.join(home, ".config/t3-task-cache/credentials.json"),
       "{partial",
     );
-    await run(
-      [
-        process.execPath,
-        NodePath.join(import.meta.dirname, "../scripts/install.ts"),
-        "--non-interactive",
-      ],
-      {
-        T3_CACHE_SETUP_URL: `http://127.0.0.1:${address.port}/projects/test`,
-        T3_CACHE_SETUP_NAME: "maria",
-        T3_CACHE_SETUP_TOKEN: "test-credential-for-isolated-http-server",
-      },
-    );
+    await run([process.execPath, NodePath.join(scripts, "install.ts"), "--non-interactive"], {
+      T3_CACHE_SETUP_URL: endpoint,
+      T3_CACHE_SETUP_NAME: "maria",
+      T3_CACHE_SETUP_TOKEN: "test-credential-for-isolated-http-server",
+    });
     expect(await NodeFSP.readdir(home)).not.toContain(".bash_profile");
     expect(await NodeFSP.readFile(NodePath.join(home, ".profile"), "utf8")).toContain(
       "EXISTING_PROFILE=preserved",
     );
     const githubEnv = NodePath.join(home, "github-env");
-    await run([process.execPath, NodePath.join(import.meta.dirname, "../scripts/install-ci.ts")], {
-      T3_TASK_CACHE_READ_TOKEN: "read-only-fixture-token-01234567890123456789",
-      GITHUB_REPOSITORY: "pingdotgg/t3code",
+    await run([process.execPath, NodePath.join(scripts, "install-ci.ts")], {
+      PEACOCK_TASK_CACHE_READ_TOKEN: "test-read-credential-for-isolated-cache",
+      PEACOCK_RELEASE_REPOSITORY: "example/peacock",
+      GITHUB_REPOSITORY: "example/peacock",
       GITHUB_ACTIONS: "true",
       GITHUB_ENV: githubEnv,
       RUNNER_TEMP: home,
@@ -233,14 +268,7 @@ it("installs without masking .profile and configures CI through bash", async () 
       NodePath.join(home, ".bash_profile"),
       '. "$HOME/.config/t3-task-cache/env"\n',
     );
-    await run(
-      [
-        process.execPath,
-        NodePath.join(import.meta.dirname, "../scripts/install.ts"),
-        "--uninstall",
-      ],
-      {},
-    );
+    await run([process.execPath, NodePath.join(scripts, "install.ts"), "--uninstall"], {});
     expect(await NodeFSP.readdir(home)).not.toContain(".bash_profile");
     expect(await NodeFSP.readdir(NodePath.join(home, ".local/share/t3-task-cache"))).toEqual([
       "preload.mjs",
@@ -266,7 +294,7 @@ it("installs without masking .profile and configures CI through bash", async () 
     await new Promise<void>((resolve, reject) =>
       server.close((error) => (error ? reject(error) : resolve())),
     );
-    await NodeFSP.rm(home, { recursive: true, force: true });
+    await NodeFSP.rm(root, { recursive: true, force: true });
   }
 });
 
@@ -357,18 +385,19 @@ it("does not send an old endpoint's token after changing the URL interactively",
 });
 
 it("rejects non-loopback HTTP before transmitting a setup credential", async () => {
-  const home = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "task-cache-http-"));
+  const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "task-cache-http-"));
   try {
+    const endpoint = "http://cache.invalid/projects/test";
+    const { home, scripts, env } = await createInstallerFixture(root, endpoint);
     const output = await new Promise<string>((resolve) => {
       NodeChildProcess.execFile(
         process.execPath,
-        [NodePath.join(import.meta.dirname, "../scripts/install.ts"), "--non-interactive"],
+        [NodePath.join(scripts, "install.ts"), "--non-interactive"],
         {
+          cwd: root,
           env: {
-            ...process.env,
-            HOME: home,
-            NODE_OPTIONS: "",
-            T3_CACHE_SETUP_URL: "http://cache.invalid/projects/test",
+            ...env,
+            T3_CACHE_SETUP_URL: endpoint,
             T3_CACHE_SETUP_NAME: "maria",
             T3_CACHE_SETUP_TOKEN: "test-credential-that-must-not-be-transmitted",
           },
@@ -379,6 +408,6 @@ it("rejects non-loopback HTTP before transmitting a setup credential", async () 
     expect(output).toContain("Use an HTTPS cache endpoint");
     expect(await NodeFSP.readdir(home)).toEqual([]);
   } finally {
-    await NodeFSP.rm(home, { recursive: true, force: true });
+    await NodeFSP.rm(root, { recursive: true, force: true });
   }
 });

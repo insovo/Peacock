@@ -46,7 +46,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("AUR release", 
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const inherited = yield* HostProcess.Environment;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-aur-release-" });
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "peacock-aur-release-" });
       const aur = path.join(root, "packaging/aur");
       yield* fs.copy(path.join(import.meta.dirname, "../packaging/aur"), aur);
       const tools = path.join(root, "tools");
@@ -62,9 +62,9 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("AUR release", 
         yield* fs.chmod(file, 0o755);
       }
       const version = nightly ? "1.2.4-nightly.20261104.1" : "1.2.3";
-      const pkgname = nightly ? "t3code-nightly-bin" : "t3code-bin";
+      const pkgname = nightly ? "peacock-nightly-bin" : "peacock-bin";
       const prefix =
-        naming === "versioned" ? `T3-Code-${version}` : nightly ? "T3-Code-Nightly" : "T3-Code";
+        naming === "versioned" ? `Peacock-${version}` : nightly ? "Peacock-Nightly" : "Peacock";
       const assets = [
         { name: `${prefix}-x86_64.AppImage`, digest: `sha256:${"a".repeat(64)}` },
         ...(failure === "missing"
@@ -73,7 +73,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("AUR release", 
               {
                 name:
                   failure === "version"
-                    ? "T3-Code-1.2.2-arm64.AppImage"
+                    ? "Peacock-1.2.2-arm64.AppImage"
                     : `${prefix}-arm64.AppImage`,
                 digest: failure === "digest" ? "invalid" : `sha256:${"b".repeat(64)}`,
               },
@@ -86,6 +86,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("AUR release", 
       const before = yield* fs.readFileString(recipe);
       const env = {
         PATH: `${tools}:${inherited.PATH}`,
+        PEACOCK_RELEASE_REPOSITORY: "insovo/Peacock",
         RELEASE_TAG: `v${version}`,
         AUR_FIXTURE_RELEASE: fixture,
         AUR_SSH_PRIVATE_KEY: "",
@@ -113,11 +114,11 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("AUR release", 
           { ...env, CARCH: arch },
         );
         assert.equal(Number(selected.code), 0, selected.stderr);
-        const localName = `T3-Code-${version}-${upstreamArch}.AppImage`;
+        const localName = `Peacock-${version}-${upstreamArch}.AppImage`;
         assert.deepEqual(selected.stdout.trim().split("\n"), [
           version.replace("-nightly.", "_nightly."),
           "x86_64 aarch64",
-          `${localName}::https://github.com/pingdotgg/t3code/releases/download/v${version}/${prefix}-${upstreamArch}.AppImage`,
+          `${localName}::https://github.com/insovo/Peacock/releases/download/v${version}/${prefix}-${upstreamArch}.AppImage`,
           checksum.repeat(64),
           localName,
         ]);
