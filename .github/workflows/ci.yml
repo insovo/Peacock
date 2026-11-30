@@ -87,6 +87,7 @@ jobs:
       - name: Setup Vite+
         uses: ./.github/actions/setup-ci-deps
         with:
+          release-repository: ${{ vars.PEACOCK_RELEASE_REPOSITORY }}
           task-cache-read-token: ${{ secrets.PEACOCK_TASK_CACHE_READ_TOKEN }}
 
       # electron's install.js (run by ensure:electron) reads this cache before it
@@ -162,6 +163,7 @@ jobs:
       - name: Setup Vite+
         uses: ./.github/actions/setup-ci-deps
         with:
+          release-repository: ${{ vars.PEACOCK_RELEASE_REPOSITORY }}
           task-cache-read-token: ${{ secrets.PEACOCK_TASK_CACHE_READ_TOKEN }}
 
       # electron's install.js (run by ensure:electron) reads this cache before it
@@ -322,6 +324,7 @@ jobs:
       - name: Setup Vite+
         uses: ./.github/actions/setup-ci-deps
         with:
+          release-repository: ${{ vars.PEACOCK_RELEASE_REPOSITORY }}
           task-cache-read-token: ${{ secrets.PEACOCK_TASK_CACHE_READ_TOKEN }}
 
       # electron's install.js (run by ensure:electron) reads this cache before it
@@ -397,6 +400,7 @@ jobs:
       - name: Setup Vite+
         uses: ./.github/actions/setup-ci-deps
         with:
+          release-repository: ${{ vars.PEACOCK_RELEASE_REPOSITORY }}
           task-cache-read-token: ${{ secrets.PEACOCK_TASK_CACHE_READ_TOKEN }}
 
       # The browser project runs React tests in headless Chromium. Same cache key as
@@ -468,6 +472,7 @@ jobs:
         if: steps.changes.outputs.test_server != 'false'
         uses: ./.github/actions/setup-ci-deps
         with:
+          release-repository: ${{ vars.PEACOCK_RELEASE_REPOSITORY }}
           task-cache-read-token: ${{ secrets.PEACOCK_TASK_CACHE_READ_TOKEN }}
 
       # No Electron setup here: `@peacock/server` (apps/server) has no Electron dependency
@@ -652,6 +657,7 @@ jobs:
       - name: Setup Vite+
         uses: ./.github/actions/setup-ci-deps
         with:
+          release-repository: ${{ vars.PEACOCK_RELEASE_REPOSITORY }}
           task-cache-read-token: ${{ secrets.PEACOCK_TASK_CACHE_READ_TOKEN }}
 
       - name: Exercise release-only workflow steps
