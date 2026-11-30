@@ -5017,9 +5017,8 @@
     " from this device?"
   ],
   "e4881cc289fa945c": "This forgets its pairing, credentials, and cached threads here.",
-  "9893c2091ec8a031": [
-    "It stays on your Peacock Connect account and keeps its host space. Deregister it in",
-    " ",
+  "792e81888637975d": [
+    "It stays on your Peacock Connect account and keeps its host space. Deregister it in ",
     {
       "i": 1,
       "k": "_gt_value_1",

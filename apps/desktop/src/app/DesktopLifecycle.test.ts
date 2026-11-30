@@ -260,11 +260,11 @@ describe("DesktopLifecycle", () => {
         return yield* Deferred.await(relaunched);
       }).pipe(
         Effect.provide(layer),
-        Effect.provideService(HostProcess.ExecutablePath, "/opt/Peacock/t3code"),
+        Effect.provideService(HostProcess.ExecutablePath, "/opt/Peacock/peacock"),
         Effect.provideService(HostProcess.Arguments, [
           "/opt/Peacock/peacock",
           "--no-sandbox",
-          "T3CODE://pair?token=spent",
+          "PEACOCK://pair?token=spent",
           "peacock://new?prompt=hello",
         ]),
       );
