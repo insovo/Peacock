@@ -1,9 +1,9 @@
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import { sourceControlClients } from "@peacock/client-runtime/source-control-clients";
 import {
   SOURCE_CONTROL_MEDIA_ASSET,
   type AssetResource,
   type EnvironmentId,
-} from "@t3tools/contracts";
+} from "@peacock/contracts";
 import type { ImageSource } from "expo-image";
 
 /**

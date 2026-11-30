@@ -1,15 +1,15 @@
-import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopeProjectRef, scopeThreadRef } from "@peacock/client-runtime/environment";
 import {
   normalizeProviderAccentColor,
   resolveProviderInstanceDisplayName,
   shouldShowInstanceBadge,
-} from "@t3tools/client-runtime/state/provider-instance-display";
+} from "@peacock/client-runtime/state/provider-instance-display";
 import {
   resolveSubagentMetadata,
   subagentCardDetail,
-} from "@t3tools/client-runtime/state/subagent-display";
-import { formatSubagentEffort } from "@t3tools/client-runtime/state/thread-execution";
-import type { EnvironmentId, OrchestrationV2Subagent } from "@t3tools/contracts";
+} from "@peacock/client-runtime/state/subagent-display";
+import { formatSubagentEffort } from "@peacock/client-runtime/state/thread-execution";
+import type { EnvironmentId, OrchestrationV2Subagent } from "@peacock/contracts";
 import { msg, T, useMessages, Var } from "gt-react-native";
 import type { ReactNode } from "react";
 import { View } from "react-native";

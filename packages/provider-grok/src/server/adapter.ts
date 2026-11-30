@@ -1,12 +1,12 @@
-import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
+import { makeProviderFailure } from "@peacock/provider-core/server/failure";
 import {
   XAiPromptFailureText,
   isXAiTaskCompletedWakeNotification,
   xAiRateLimitedErrorCode,
 } from "./xaiAcpExtension.ts";
 import { discoverGrokSkills, leadingGrokSkillMention } from "./skills.ts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { resolveSelfInvocation, type SelfInvocation } from "@t3tools/shared/nodeRuntime";
+import * as HostProcess from "@peacock/shared/HostProcess";
+import { resolveSelfInvocation, type SelfInvocation } from "@peacock/shared/nodeRuntime";
 import {
   defaultInstanceIdForDriver,
   NonNegativeInt,
@@ -14,7 +14,7 @@ import {
   type OrchestrationV2ProviderCapabilities,
   type RuntimeMode,
   type ThreadTokenUsageSnapshot,
-} from "@t3tools/contracts";
+} from "@peacock/contracts";
 import { GrokSettings } from "../settings.ts";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -26,11 +26,11 @@ import type * as Scope from "effect/Scope";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as EffectAcpErrors from "effect-acp/errors";
 import type * as EffectAcpSchema from "effect-acp/compat";
-import { getModelSelectionStringOptionValue } from "@t3tools/shared/model";
+import { getModelSelectionStringOptionValue } from "@peacock/shared/model";
 
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
-import { makeAcpNativeLoggerFactory } from "@t3tools/provider-acp/server/nativeLogging";
+import * as McpProviderSessions from "@peacock/provider-core/server/McpProviderSessions";
+import * as ProviderHost from "@peacock/provider-core/server/ProviderHost";
+import { makeAcpNativeLoggerFactory } from "@peacock/provider-acp/server/nativeLogging";
 import {
   applyGrokAcpModelSelection,
   currentGrokModelIdFromSessionSetup,
@@ -62,29 +62,29 @@ import {
   XAiAskUserQuestionRequest,
   XAiExitPlanModeRequest,
 } from "./xaiAcpExtension.ts";
-import { mergeProviderInstanceEnvironment } from "@t3tools/provider-core/server/instanceEnvironment";
-import { acpPermissionDisposition } from "@t3tools/provider-acp/server/clientPolicy";
+import { mergeProviderInstanceEnvironment } from "@peacock/provider-core/server/instanceEnvironment";
+import { acpPermissionDisposition } from "@peacock/provider-acp/server/clientPolicy";
 import {
   findModelConfigOption,
   sessionModelStateFromInitialize,
-} from "@t3tools/provider-acp/server/runtimeModel";
-import * as AcpSessionRuntime from "@t3tools/provider-acp/server/AcpSessionRuntime";
-import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
-import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+} from "@peacock/provider-acp/server/runtimeModel";
+import * as AcpSessionRuntime from "@peacock/provider-acp/server/AcpSessionRuntime";
+import * as ProviderEventLoggers from "@peacock/provider-core/server/ProviderEventLoggers";
+import * as IdAllocator from "@peacock/provider-core/server/IdAllocator";
+import * as ProviderContinuationRequests from "@peacock/provider-core/server/ProviderContinuationRequests";
+import * as ProviderAdapter from "@peacock/provider-core/server/ProviderAdapter";
 import {
   ProviderAdapterDriverCreateError,
   type ProviderAdapterDriver,
   type ProviderAdapterDriverCreateInput,
-} from "@t3tools/provider-core/server/adapterDriver";
+} from "@peacock/provider-core/server/adapterDriver";
 import {
   AcpProviderCapabilitiesV2,
   makeAcpAdapterV2,
   type AcpAdapterV2ExtensionContext,
   type AcpAdapterV2Flavor,
   type AcpAdapterV2RuntimeInput,
-} from "@t3tools/provider-acp/server/adapter";
+} from "@peacock/provider-acp/server/adapter";
 
 const isXAiPromptFailureText = Schema.is(XAiPromptFailureText);
 

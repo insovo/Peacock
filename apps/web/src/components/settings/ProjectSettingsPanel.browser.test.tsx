@@ -2,7 +2,7 @@ import { RegistryContext } from "@effect/atom-react";
 import type {
   DeleteProjectInput,
   UpdateProjectInput,
-} from "@t3tools/client-runtime/state/projects";
+} from "@peacock/client-runtime/state/projects";
 import {
   AuthOrchestrationOperateScope,
   AuthSettingsWriteScope,
@@ -12,9 +12,9 @@ import {
   ProviderInstanceId,
   type AuthEnvironmentScope,
   type AuthSessionState,
-} from "@t3tools/contracts";
-import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
-import { DEFAULT_RESOLVED_KEYBINDINGS } from "@t3tools/shared/keybindings";
+} from "@peacock/contracts";
+import { DEFAULT_CLIENT_SETTINGS } from "@peacock/contracts/settings";
+import { DEFAULT_RESOLVED_KEYBINDINGS } from "@peacock/shared/keybindings";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -29,6 +29,8 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import { act, render, type Screen } from "../../../test/render";
 import type { Project } from "../../types";
+
+import "~/index.css";
 
 type SessionResult = AsyncResult.AsyncResult<AuthSessionState, Error>;
 const state = vi.hoisted(() => ({
@@ -55,7 +57,7 @@ const state = vi.hoisted(() => ({
 }));
 
 // Session grants come from the server; each test drives them through these atoms.
-vi.mock(import("@t3tools/client-runtime/state/session"), async (original) => {
+vi.mock(import("@peacock/client-runtime/state/session"), async (original) => {
   const actual = await original();
   return {
     ...actual,
@@ -132,7 +134,7 @@ vi.mock(import("../files/projectFilesQueryState"), async (original) => ({
   getProjectFileQueryAtom: () => missingProjectFile,
 }));
 
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { scopeProjectRef } from "@peacock/client-runtime/environment";
 import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { assetEnvironment } from "../../state/assets";
@@ -522,6 +524,27 @@ describe("project identity reset", () => {
     title: "Notes",
     workspaceRoot: "/t3/scratch",
     projectIcon: { kind: "emoji", emoji: "📝" },
+  });
+
+  it("replaces a custom icon and image with model icons across checkouts", async () => {
+    setup();
+    const [primary, remote] = state.projects;
+    state.projects = [
+      { ...primary!, projectIcon: { kind: "emoji", emoji: "📝" } },
+      { ...remote!, faviconPath: "logo.png" },
+    ];
+    await using _screen = await mountPanel();
+
+    await userEvent.click(page.getByRole("button", { name: "Choose a project icon", exact: true }));
+    await userEvent.click(page.getByRole("button", { name: "Model icons", exact: true }));
+    await userEvent.click(page.getByRole("button", { name: "Save icon" }));
+    await vi.waitFor(() => expect(state.update).toHaveBeenCalledTimes(2));
+    expect(
+      state.projects.map(({ faviconPath, projectIcon }) => [faviconPath, projectIcon]),
+    ).toEqual([
+      [null, null],
+      [null, null],
+    ]);
   });
 
   it("restores a renamed scratch project's built-in name and icon", async () => {

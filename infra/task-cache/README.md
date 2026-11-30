@@ -8,6 +8,8 @@ Vite+ 1.3 includes an experimental remote client even though its TypeScript conf
 
 ## Deploy
 
+Set `.task-cache.json` to `{"endpoint":"https://cache.peacock.example.com/projects/peacock"}` with your deployed cache's URL. For CI, set `PEACOCK_RELEASE_REPOSITORY` to the repository that owns it.
+
 Install dependencies with `vp install`, then authenticate with Alchemy's Cloudflare profile. Alternatively, provide `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` through your environment. Alchemy stores deployment state remotely with `Cloudflare.state()`.
 
 ```sh
@@ -45,8 +47,8 @@ Our repository’s CI explicitly installs the Vite+ hook. Same-repository PRs ta
 
 ```sh
 node infra/task-cache/scripts/smoke.ts
-vp run --filter @t3tools/task-cache test
-vp run --filter @t3tools/task-cache typecheck
+vp run --filter @peacock/task-cache test
+vp run --filter @peacock/task-cache typecheck
 ```
 
 The smoke check uploads a unique fixture, restores its output into a cold second directory, changes its input, and confirms recomputation. It also checks that anonymous reads and uploads are rejected. Cacheable commands must run through `vp run`; direct `vp test` or `vp check` invocations do not use this cache.

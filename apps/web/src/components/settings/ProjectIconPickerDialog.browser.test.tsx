@@ -6,6 +6,24 @@ import { ProjectIconPickerDialog } from "./ProjectIconPickerDialog";
 
 import "~/index.css";
 
+it("selects model icons by default and saves the model icon setting", async () => {
+  const onSelect = vi.fn();
+  await using _screen = await render(
+    <ProjectIconPickerDialog
+      current={null}
+      projectName="Project"
+      open
+      onOpenChange={() => {}}
+      onSelect={onSelect}
+    />,
+  );
+  await expect
+    .element(page.getByRole("button", { name: "Model icons" }))
+    .toHaveAttribute("aria-pressed", "true");
+  await userEvent.click(page.getByRole("button", { name: "Save icon" }));
+  expect(onSelect).toHaveBeenCalledWith(null);
+});
+
 it("Escape in the icon search clears it without closing the dialog", async () => {
   const onOpenChange = vi.fn();
   await using _screen = await render(
@@ -17,6 +35,7 @@ it("Escape in the icon search clears it without closing the dialog", async () =>
       onSelect={() => {}}
     />,
   );
+  await userEvent.click(page.getByRole("button", { name: "Icons", exact: true }));
   const search = page.getByRole("searchbox", { name: "Search Lucide icons" });
   await expect.element(search).toHaveAttribute("type", "text");
   await userEvent.fill(search, "rocket");

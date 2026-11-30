@@ -57,11 +57,11 @@ jobs:
           run-install: false
 
       - name: Install bundle dependencies
-        run: vp install --filter=t3... --filter=@t3tools/web... --filter=@t3tools/desktop... --filter=@t3tools/scripts...
+        run: vp install --filter=@peacock/server... --filter=@peacock/web... --filter=@peacock/desktop... --filter=@peacock/scripts...
 
       # The publish workflow derives the same version from this run's number,
       # so the version baked into the bundle matches the packaged app.
-      - name: Set preview version and public configuration
+      - name: Set preview version
         shell: bash
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -70,8 +70,6 @@ jobs:
 
           base_version="$(node -p "require('./apps/desktop/package.json').version")"
           node scripts/update-release-package-versions.ts "${base_version}-pr.${PR_NUMBER}.${GITHUB_RUN_NUMBER}"
-          # Public T3 Connect identifiers (Clerk publishable key, relay URL).
-          cp .env.example .env
 
       # PR heads from before build:desktop:bundle use the full build, which
       # compiles the Linux browser secret helper and needs libsecret.
@@ -92,7 +90,7 @@ jobs:
       # channel. The Linux browser secret helper is not part of a macOS app.
       - name: Build JS bundle
         env:
-          T3CODE_TELEMETRY_CHANNEL: ${{ github.repository == 'pingdotgg/t3code' && 'preview' || 'dev' }}
+          PEACOCK_TELEMETRY_CHANNEL: ${{ vars.PEACOCK_RELEASE_REPOSITORY != '' && github.repository == vars.PEACOCK_RELEASE_REPOSITORY && github.repository != 'pingdotgg/t3code' && 'preview' || 'dev' }}
         run: vp run ${{ steps.bundle_build.outputs.script }}
 
       # Same layout as release.yml's js-bundle so release-desktop.yml can

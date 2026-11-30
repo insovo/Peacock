@@ -36,8 +36,6 @@ catalog:
   "@alchemy.run/test": 2.0.0-beta.85
   "@clerk/backend": 3.33.0
   "@clerk/clerk-js": 6.47.0
-  "@clerk/electron": 0.1.20
-  "@clerk/electron-passkeys": 0.0.3
   "@clerk/expo": 4.17.6
   "@clerk/react": 6.19.6
   "@clerk/shared": 4.49.0
@@ -159,8 +157,6 @@ overrides:
   "@clerk/clerk-js>@base-org/account": "-"
   "@clerk/clerk-js>@coinbase/wallet-sdk": "-"
   "@clerk/clerk-js>@wallet-standard/core": "-"
-  "@clerk/electron": "catalog:"
-  "@clerk/electron-passkeys": "catalog:"
   "@clerk/expo": "catalog:"
   "@clerk/react": "catalog:"
   "@clerk/shared": "catalog:"
@@ -362,7 +358,6 @@ minimumReleaseAgeExclude:
   - vite-plus@1.8.0
   - "@clerk/backend@3.33.0"
   - "@clerk/clerk-js@6.47.0"
-  - "@clerk/electron@0.1.20"
   - "@clerk/expo-native-components@0.4.8"
   - "@clerk/expo@4.17.6"
   - "@clerk/react@6.19.6"

@@ -5,7 +5,7 @@ import * as Clock from "effect/Clock";
 import type {
   RelayClientInstallProgressEvent,
   RelayClientInstallProgressStage,
-} from "@t3tools/contracts";
+} from "@peacock/contracts";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
@@ -16,7 +16,6 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Hex from "effect/encoding/Hex";
 import * as FileSystem from "effect/FileSystem";
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import type * as PlatformError from "effect/PlatformError";
@@ -31,7 +30,7 @@ import * as HostProcess from "./HostProcess.ts";
 export const CLOUDFLARED_VERSION = "2026.10.4";
 // Minimum for --output support and the eMudhra fix, which 2026.10.2 macOS builds lack.
 export const CLOUDFLARED_MIN_VERSION = "2026.10.3";
-const CLOUDFLARED_PATH_ENV_NAME = "T3CODE_CLOUDFLARED_PATH";
+const CLOUDFLARED_PATH_ENV_NAME = "PEACOCK_CLOUDFLARED_PATH";
 
 const CLOUDFLARED_DOWNLOAD_TIMEOUT = "10 minutes";
 
@@ -182,7 +181,7 @@ export function isPinnedManagedRelayClient(client: AvailableRelayClient): boolea
 }
 
 export class RelayClient extends Context.Service<RelayClient, RelayClientShape>()(
-  "@t3tools/shared/relayClient",
+  "@peacock/shared/relayClient",
 ) {}
 
 function executableFileName(platform: NodeJS.Platform): string {
@@ -607,7 +606,7 @@ export const makeCloudflaredRelayClient = Effect.fn("cloudflared.make")(function
     if (!releaseAsset) {
       return yield* new RelayClientInstallError({
         reason: "unsupported_platform",
-        message: `T3 Code does not provide a managed relay client binary for ${platform}-${arch}.`,
+        message: `Peacock does not provide a managed relay client binary for ${platform}-${arch}.`,
       });
     }
 
@@ -716,6 +715,3 @@ export const makeCloudflaredRelayClient = Effect.fn("cloudflared.make")(function
 
   return RelayClient.of({ resolve, install, installWithProgress, pruneManagedVersions });
 });
-
-export const layerCloudflared = (options: CloudflaredRelayClientOptions) =>
-  Layer.effect(RelayClient, makeCloudflaredRelayClient(options));

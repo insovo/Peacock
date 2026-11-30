@@ -3,9 +3,10 @@ import {
   ProviderDriverKind,
   ProviderInstanceId,
   ProviderThreadId,
+  TurnItemId,
   type OrchestrationV2ProviderThread,
-} from "@t3tools/contracts";
-import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+} from "@peacock/contracts";
+import { DEFAULT_CLIENT_SETTINGS } from "@peacock/contracts/settings";
 import type * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import { expect, it, vi } from "vite-plus/test";
@@ -16,14 +17,18 @@ import { AppRoot } from "~/AppRoot";
 // takes 6-11s; importing it here keeps that out of the test's timeout.
 import "~/components/ChatView";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
+import { getThemeSnapshot, setTheme } from "~/hooks/useTheme";
 import { getRouter } from "~/router";
 import {
   CLAUDE_PROVIDER,
   CODEX_PROVIDER,
   ENVIRONMENT_ID,
   dispatchedCommands,
+  emitThreadEvent,
   installFakeEnvironment,
+  runningRun,
   threadWithHistory,
+  userItem,
   type FakeDriver,
 } from "../../test/fakeEnvironment";
 import { render } from "../../test/render";
@@ -78,7 +83,26 @@ function coldClaudeThread(threadId = "thread-claude") {
 }
 
 it("sends a Codex follow-up on a cold Claude thread without compacting first", async () => {
-  const thread = coldClaudeThread();
+  const coldThread = coldClaudeThread();
+  const claudeThread = coldThread.providerThreads[0]!;
+  const firstItem = coldThread.items[0]!;
+  const reasoning = {
+    ...firstItem,
+    id: TurnItemId.make("claude-reasoning"),
+    type: "reasoning" as const,
+    providerThreadId: claudeThread.id,
+    ordinal: 1,
+    streaming: false,
+    text: "Reviewing the Claude run",
+  };
+  const thread = {
+    ...coldThread,
+    items: [
+      firstItem,
+      reasoning,
+      ...coldThread.items.slice(1).map((item) => ({ ...item, ordinal: item.ordinal + 1 })),
+    ],
+  };
   using _environment = installFakeEnvironment([thread], {
     acceptCommands: true,
     providers: [CLAUDE_PROVIDER, CODEX_PROVIDER],
@@ -87,6 +111,9 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
   });
+  const previousTheme = getThemeSnapshot().theme;
+  using _theme = { [Symbol.dispose]: () => setTheme(previousTheme) };
+  expect(setTheme("coffee-character-flow")).toBe(true);
   const router = getRouter(
     createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
   );
@@ -96,6 +123,17 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
     router: false,
   });
   await expect.element(page.getByText(`Answer 2 for ${thread.id}.`)).toBeVisible();
+  const claudeFold = page.getByRole("button", { name: /^Worked/ }).first();
+  const claudeIconVisible = () =>
+    claudeFold
+      .query()
+      ?.querySelector('[data-activity-provider="claudeAgent"] [data-slot="activity-provider-icon"]')
+      ?.checkVisibility();
+  await vi.waitFor(() => expect(claudeIconVisible()).toBe(true));
+  expect(
+    getComputedStyle(document.querySelector('[data-workspace-area="conversation"]')!, "::before")
+      .maskImage,
+  ).toContain("data:image/png;base64,");
   const compactAndSend = page.getByRole("button", { name: "Compact and send" });
   await expect.element(compactAndSend).toBeVisible();
 
@@ -104,6 +142,7 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
   await userEvent.type(page.getByPlaceholder("Search models..."), "GPT-5.4");
   await page.getByRole("option", { name: "GPT-5.4", exact: false }).click();
   await expect.element(page.getByRole("button", { name: "GPT-5.4", exact: true })).toBeVisible();
+  expect(claudeIconVisible()).toBe(true);
   await expect.element(compactAndSend).not.toBeInTheDocument();
   // Picking a model leaves the composer's settings menu open.
   await userEvent.keyboard("{Escape}");
@@ -114,14 +153,71 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
   await userEvent.keyboard("{Enter}");
 
   const messages = () =>
-    dispatchedCommands().flatMap((command) =>
-      command.type === "message.dispatch"
-        ? [{ text: command.text, instanceId: command.modelSelection?.instanceId }]
-        : [],
-    );
-  const sent = { text: "keep going", instanceId: CODEX_PROVIDER.instanceId };
-  await vi.waitFor(() => expect(messages()).toContainEqual(sent));
-  expect(messages()).toEqual([sent]);
+    dispatchedCommands().filter((command) => command.type === "message.dispatch");
+  await vi.waitFor(() =>
+    expect(messages()).toEqual([
+      expect.objectContaining({
+        text: "keep going",
+        modelSelection: expect.objectContaining({ instanceId: CODEX_PROVIDER.instanceId }),
+      }),
+    ]),
+  );
+
+  const codexThread: OrchestrationV2ProviderThread = {
+    ...claudeThread,
+    id: ProviderThreadId.make("provider-thread-codex"),
+    driver: ProviderDriverKind.make("codex"),
+    providerInstanceId: ProviderInstanceId.make(CODEX_PROVIDER.instanceId),
+    nativeThreadRef: null,
+    status: "active",
+  };
+  const startedAt = DateTime.makeUnsafe("2026-03-17T19:12:32.000Z");
+  const sentMessageId = messages()[0]!.messageId;
+  const nextRun = {
+    ...runningRun(thread.id, "codex-followup", 4, sentMessageId),
+    providerThreadId: codexThread.id,
+    requestedAt: startedAt,
+    startedAt,
+  };
+  await emitThreadEvent(thread.id, { type: "provider-thread.updated", payload: codexThread });
+  await emitThreadEvent(thread.id, { type: "run.created", payload: nextRun });
+  await emitThreadEvent(thread.id, {
+    type: "turn-item.updated",
+    payload: {
+      ...userItem(thread.id, nextRun.id, sentMessageId, 8, "keep going"),
+      startedAt,
+      completedAt: startedAt,
+      updatedAt: startedAt,
+    },
+  });
+  await emitThreadEvent(thread.id, {
+    type: "turn-item.updated",
+    payload: {
+      ...reasoning,
+      id: TurnItemId.make("codex-reasoning"),
+      runId: nextRun.id,
+      providerThreadId: codexThread.id,
+      ordinal: 9,
+      status: "running",
+      startedAt,
+      completedAt: null,
+      updatedAt: startedAt,
+      streaming: true,
+      text: "Reviewing the Codex follow-up",
+    },
+  });
+  await vi.waitFor(() =>
+    expect(
+      Array.from(document.querySelectorAll("[data-timeline-row-kind]"), (row) => ({
+        kind: row.getAttribute("data-timeline-row-kind"),
+        text: row.textContent?.trim().slice(0, 60),
+        codex: row
+          .querySelector('[data-activity-provider="codex"] [data-slot="activity-provider-icon"]')
+          ?.checkVisibility(),
+      })),
+    ).toContainEqual(expect.objectContaining({ kind: "work-live", codex: true })),
+  );
+  expect(claudeIconVisible()).toBe(true);
 });
 
 it("drops the compact offer on a cold Claude thread while /clear is armed", async () => {

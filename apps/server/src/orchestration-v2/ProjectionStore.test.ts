@@ -12,6 +12,7 @@ import {
   ContextHandoffId,
   MessageId,
   type ModelSelection,
+  type OrchestrationV2DomainEvent,
   type OrchestrationV2ProviderThread,
   type OrchestrationV2TurnItem,
   type OrchestrationV2ThreadHistoryPage,
@@ -32,7 +33,7 @@ import {
   type ThreadPullRequestLink,
   isLiveSubagentShell,
   isListedThreadLineage,
-} from "@t3tools/contracts";
+} from "@peacock/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Deferred from "effect/Deferred";
@@ -43,12 +44,13 @@ import * as Schema from "effect/Schema";
 import * as Tracer from "effect/Tracer";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Statement from "effect/sql/Statement";
-import { projectThreadAwarenessV2 } from "@t3tools/shared/agentAwareness";
-import { MCP_APP_OUTPUT_KEY } from "@t3tools/shared/mcpApp";
+import { projectThreadAwarenessV2 } from "@peacock/shared/agentAwareness";
+import { MCP_APP_OUTPUT_KEY } from "@peacock/shared/mcpApp";
 
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
+import * as EventStore from "./EventStore.ts";
 import * as ContextHandoffService from "./ContextHandoffService.ts";
 import {
   buildBoundedThreadProjection,
@@ -1626,6 +1628,44 @@ it.effect("shells flag a latest run triggered by a provider background wake", ()
   }).pipe(Effect.provide(layerTest)),
 );
 
+it.effect("shells restore the initial model and each distinct switch in event order", () =>
+  Effect.gen(function* () {
+    const store = yield* ProjectionStore.ProjectionStoreV2;
+    const events = yield* EventStore.EventStoreV2;
+    const threadId = yield* addRolledBackRecoveryCandidate("model-history");
+    const { thread } = yield* store.getThreadProjection(threadId);
+    const first = thread.modelSelection;
+    const second = { ...first, model: "gpt-5.5" };
+    const third = { instanceId: ProviderInstanceId.make("claudeAgent"), model: "claude-sonnet" };
+    const history: ReadonlyArray<OrchestrationV2DomainEvent> = [
+      {
+        id: EventId.make("event:model-history:created"),
+        type: "thread.created",
+        threadId,
+        occurredAt: thread.createdAt,
+        payload: thread,
+      },
+      ...[second, third, first, third].map((selection, index): OrchestrationV2DomainEvent => ({
+        id: EventId.make(`event:model-history:switch:${index}`),
+        type: index === 0 ? "thread.model-selection-updated" : "thread.provider-switched",
+        threadId,
+        occurredAt: thread.createdAt,
+        payload: { ...thread, modelSelection: selection, providerInstanceId: selection.instanceId },
+      })),
+    ];
+    yield* events.append({ events: history });
+    yield* Effect.forEach(history, store.apply, { discard: true });
+
+    const snapshot = yield* store.getShellSnapshot();
+    const expected = [first, second, third].map(({ instanceId, model }) => ({ instanceId, model }));
+    assert.deepEqual((yield* store.getThreadShell(threadId))?.modelSelectionHistory, expected);
+    assert.deepEqual(
+      snapshot.threads.find((candidate) => candidate.id === threadId)?.modelSelectionHistory,
+      expected,
+    );
+  }).pipe(Effect.provide(EventStore.layer.pipe(Layer.provideMerge(layerTest)))),
+);
+
 it.effect("SQL queue readiness skips held runs without bypassing active work", () =>
   Effect.gen(function* () {
     const store = yield* ProjectionStore.ProjectionStoreV2;
@@ -1658,7 +1698,7 @@ it.effect("SQL queue readiness skips held runs without bypassing active work", (
   }).pipe(Effect.provide(layerTest)),
 );
 
-it.effect("SQL shells flag only an active turn blocked solely on T3 thread waits", () =>
+it.effect("SQL shells flag only an active turn blocked solely on Peacock thread waits", () =>
   Effect.gen(function* () {
     const store = yield* ProjectionStore.ProjectionStoreV2;
     const threadId = yield* addRolledBackRecoveryCandidate("thread-wait");
@@ -8241,7 +8281,7 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
   );
 
   it.effect.each([
-    ["T3 Code's idle compaction", "agent", "server", undefined, true, "/compact"],
+    ["Peacock's idle compaction", "agent", "server", undefined, true, "/compact"],
     ["compacting on return", "user", "web", "onReturn", true, "/compact"],
     ["a typed /compact", "user", "mobile", undefined, false, "/compact"],
     ["a normalized idle command", "agent", "server", undefined, true, " \t\u00a0/COMPACT\u3000\n"],

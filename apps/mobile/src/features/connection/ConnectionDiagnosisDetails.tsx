@@ -8,8 +8,9 @@ import {
   hasRelayRoute,
   presentConnectionDiagnosis,
   type EnvironmentPresentation,
-} from "@t3tools/client-runtime/connection";
-import type { EnvironmentId } from "@t3tools/contracts";
+} from "@peacock/client-runtime/connection";
+import type { EnvironmentId } from "@peacock/contracts";
+import { peacockReleaseRepository } from "@peacock/shared/cliRelease";
 import Constants from "expo-constants";
 import { AsyncResult } from "effect/reactivity";
 import { View } from "react-native";
@@ -45,6 +46,7 @@ export function useConnectionDiagnosis(
       via: relayOnly ? "relay" : "direct",
       clientVersion: Constants.expoConfig?.version,
       serverVersion: presentation.serverConfig?.environment.serverVersion,
+      helpRepository: peacockReleaseRepository(process.env.EXPO_PUBLIC_PEACOCK_RELEASE_REPOSITORY),
     },
     messages,
   );

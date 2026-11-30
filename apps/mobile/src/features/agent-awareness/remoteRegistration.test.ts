@@ -12,13 +12,17 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import { Cookies, FetchHttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
-import { ManagedRelay } from "@t3tools/client-runtime/relay";
+import { ManagedRelay } from "@peacock/client-runtime/relay";
 
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import type { RelayAgentActivityAggregateState } from "@t3tools/contracts/relay";
-import { verifyDpopProof } from "@t3tools/shared/dpop";
+import type { EnvironmentId, ThreadId } from "@peacock/contracts";
+import {
+  RelayMobileClientId,
+  type RelayAgentActivityAggregateState,
+} from "@peacock/contracts/relay";
+import { verifyDpopProof } from "@peacock/shared/dpop";
 import * as Dpop from "../cloud/dpop";
-import * as ManagedRelayLayer from "../cloud/managedRelayLayer";
+import { layerDpopSigner } from "../cloud/managedRelayLayer";
+import { managedRelayAccessTokenStore } from "../cloud/managedRelayTokenStore";
 import {
   clearAgentAwarenessRegistrationRecord,
   loadAgentAwarenessDeviceId,
@@ -97,6 +101,17 @@ vi.mock("expo-constants", () => ({
     },
   },
 }));
+
+vi.mock(import("../cloud/publicConfig"), async (original) => {
+  const actual = await original();
+  return {
+    ...actual,
+    resolveCloudPublicConfig: () => {
+      const relay = Constants.expoConfig?.extra?.relay as { url?: string } | undefined;
+      return { ...actual.resolveCloudPublicConfig(), relay: { url: relay?.url ?? null } };
+    },
+  };
+});
 
 vi.mock("expo-widgets", () => ({
   addPushToStartTokenListener: vi.fn(() => ({ remove: vi.fn() })),
@@ -239,7 +254,6 @@ const layerPersistenceTest = Layer.merge(
         try: () => loadOrCreateAgentAwarenessDeviceId(),
         catch: storageFailure,
       }),
-      loadOrCreateAnalyticsDeviceId: Effect.succeed("analytics-device-1"),
       loadAgentAwarenessDeviceId: Effect.tryPromise({
         try: () => loadAgentAwarenessDeviceId(),
         catch: storageFailure,
@@ -271,10 +285,19 @@ const layerPersistenceTest = Layer.merge(
   ),
 );
 
-const layerRelayTest = ManagedRelayLayer.layer("https://relay.example.test").pipe(
-  Layer.provide(Layer.mergeAll(FetchHttpClient.layer, Dpop.layer)),
-  Layer.merge(layerPersistenceTest),
-);
+function layerRelayForTest(relayUrl: string) {
+  return ManagedRelay.layer({
+    relayUrl,
+    clientId: RelayMobileClientId,
+    accessTokenStore: managedRelayAccessTokenStore,
+  }).pipe(
+    Layer.provideMerge(layerDpopSigner),
+    Layer.provide(Layer.mergeAll(FetchHttpClient.layer, Dpop.layer)),
+    Layer.merge(layerPersistenceTest),
+  );
+}
+
+const layerRelayTest = layerRelayForTest("https://relay.example.test");
 
 const runBackgroundOperations = Effect.fn("TestRemoteRegistration.runBackgroundOperations")(
   function* () {
@@ -773,12 +796,7 @@ describe("makeRelayDeviceRegistrationRequest", () => {
         }
       }).pipe(
         Effect.provideService(FetchHttpClient.Fetch, globalThis.fetch),
-        Effect.provide(
-          ManagedRelayLayer.layer("https://permission-relay.example.test").pipe(
-            Layer.provide(Layer.mergeAll(FetchHttpClient.layer, Dpop.layer)),
-            Layer.merge(layerPersistenceTest),
-          ),
-        ),
+        Effect.provide(layerRelayForTest("https://permission-relay.example.test")),
       );
     },
   );
@@ -1027,7 +1045,7 @@ describe("makeRelayDeviceRegistrationRequest", () => {
     });
 
     const aggregate: RelayAgentActivityAggregateState = {
-      title: "T3 Code",
+      title: "Peacock",
       subtitle: "Agent work in progress",
       activeCount: 1,
       updatedAt: "2026-10-18T10:00:00.000Z",

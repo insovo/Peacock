@@ -1,15 +1,15 @@
-import type { OrchestrationV2TurnItem } from "@t3tools/contracts";
-import { parseGrepOutput } from "@t3tools/shared/grepOutput";
-import { HTML_RENDER_TOOL_NAME } from "@t3tools/shared/htmlRender";
-import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
-import { formatReadToolLabel, formatSearchToolLabel } from "@t3tools/shared/toolActivity";
+import type { OrchestrationV2TurnItem } from "@peacock/contracts";
+import { parseGrepOutput } from "@peacock/shared/grepOutput";
+import { HTML_RENDER_TOOL_NAME } from "@peacock/shared/htmlRender";
+import { resolveT3McpToolId } from "@peacock/shared/t3McpToolPresentation";
+import { formatReadToolLabel, formatSearchToolLabel } from "@peacock/shared/toolActivity";
 import {
   MAX_TOOL_OUTPUT_IMAGES,
   readToolOutputImage,
   SEND_TO_USER_TOOL_NAME,
   sentMessageFromToolItem,
   type ToolOutputImage,
-} from "@t3tools/shared/toolOutput";
+} from "@peacock/shared/toolOutput";
 
 export function openCodeToolOutput(
   output: string | undefined,

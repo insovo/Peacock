@@ -1,4 +1,4 @@
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@peacock/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as Schema from "effect/Schema";
 import * as Effect from "effect/Effect";
@@ -28,6 +28,7 @@ import {
   ConnectionCatalogDocument,
   EMPTY_CONNECTION_CATALOG_DOCUMENT,
   catalogRoutes,
+  directCatalogTargets,
   setRoutesInCatalog,
   putRemoteDpopTokenInCatalog,
   registerConnectionInCatalog,
@@ -73,6 +74,31 @@ const REMOTE_TOKEN = new TokenStore.RemoteDpopAccessToken({
 });
 
 describe("ConnectionCatalogDocument", () => {
+  it("retains direct and SSH routes while excluding managed relay credentials", () => {
+    const managedBearerTarget = new BearerConnectionTarget({
+      ...BEARER_TARGET,
+      connectionId: "managed-bearer",
+    });
+    const sshTarget = new SshConnectionTarget({
+      environmentId: ENVIRONMENT_ID,
+      label: "SSH",
+      connectionId: "ssh-1",
+    });
+    const document = decodeCatalogDocument({
+      ...EMPTY_CONNECTION_CATALOG_DOCUMENT,
+      targets: [BEARER_TARGET, RELAY_TARGET, managedBearerTarget, sshTarget],
+      profiles: [
+        BEARER_PROFILE,
+        new BearerConnectionProfile({
+          ...BEARER_PROFILE,
+          connectionId: managedBearerTarget.connectionId,
+          authorization: "t3-connect",
+        }),
+      ],
+    });
+    expect(directCatalogTargets(document)).toEqual([BEARER_TARGET, sshTarget]);
+  });
+
   it.effect("persists explicit GitHub trust and forgets it when a connection is removed", () =>
     Effect.gen(function* () {
       let document = EMPTY_CONNECTION_CATALOG_DOCUMENT;

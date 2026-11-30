@@ -1,13 +1,13 @@
 import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
 import { WorkLogButton, WorkLogList, WorkLogRow } from "./WorkLog";
-import type { WorktreeSetupSnapshot } from "@t3tools/contracts";
-import { type ToolActivityIcon } from "@t3tools/contracts";
+import type { WorktreeSetupSnapshot } from "@peacock/contracts";
+import { type ToolActivityIcon } from "@peacock/contracts";
 import {
   liveThoughtLine,
   resolveViewedImageAsset,
   workEntriesViewedImagePaths,
-} from "@t3tools/client-runtime/work-log/presentation";
-import { resolveWorkGroupScrollAnchor } from "@t3tools/client-runtime/work-log/scroll-anchor";
+} from "@peacock/client-runtime/work-log/presentation";
+import { resolveWorkGroupScrollAnchor } from "@peacock/client-runtime/work-log/scroll-anchor";
 import { useAssetUrls } from "~/assets/assetUrls";
 import { observeResize } from "~/lib/observeResize";
 import { tickTextContent } from "~/lib/tickTextContent";
@@ -32,7 +32,6 @@ import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { Spinner } from "../ui/spinner";
 import { WorktreeSetupCard } from "./WorktreeSetupCard";
 import { cn } from "~/lib/utils";
-import { type TimestampFormat } from "@t3tools/contracts/settings";
 import {
   TimelineRowCtx,
   TimelineRowActivityCtx,
@@ -41,7 +40,8 @@ import {
   type TimelineWorkEntry,
   type TimelineRow,
 } from "./timelineRowContext";
-import { ProviderStartingIcon } from "./ProviderStartingIcon";
+import { ActivityProviderIcon, ProviderStartingIcon } from "./ProviderStartingIcon";
+import type { TimelineActivityProvider } from "./timelineActivityProviders";
 import { TimelineRowTimestamp, ActivityShimmerOverlay } from "./TimelineRowParts";
 import {
   failedToolIconClassName,
@@ -450,6 +450,7 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
     liveAnswerPreview,
     providerStartingLabel,
     providerStarting,
+    activeProvider,
   } = use(TimelineRowActivityCtx);
   if (isPreparingWorktree || isCompacting) return <WorkLogRow label="" />;
   // A failed group keeps this disclosure while an approval waits, but nothing is thinking then.
@@ -463,6 +464,7 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
         gt("Thinking")
       }
       iconName="brain"
+      provider={providerStarting === null ? activeProvider : undefined}
       iconNode={
         providerStarting === null ? undefined : (
           <ProviderStartingIcon
@@ -495,6 +497,7 @@ function LiveActivityRow({
   iconName,
   iconNode,
   toolIcon,
+  provider,
   failed = false,
   active = false,
   shimmer = false,
@@ -504,6 +507,7 @@ function LiveActivityRow({
   /** Replaces the named icon. */
   iconNode?: ReactNode;
   toolIcon?: ToolActivityIcon | undefined;
+  provider?: TimelineActivityProvider | undefined;
   failed?: boolean;
   active?: boolean;
   shimmer?: boolean;
@@ -513,6 +517,7 @@ function LiveActivityRow({
   return (
     <div
       ref={animated ? observeVisibleAnimation : undefined}
+      data-live-activity={animated ? (shimmer ? "thinking" : "tool") : undefined}
       className="relative min-h-6 w-fit max-w-full min-w-0 overflow-hidden rounded-md text-sm leading-relaxed"
     >
       <LiveActivityContent
@@ -520,6 +525,7 @@ function LiveActivityRow({
         iconName={iconName}
         iconNode={iconNode}
         toolIcon={toolIcon}
+        provider={provider}
         failed={failed}
         announceFailure={failed}
         active={animated && !shimmer}
@@ -531,6 +537,7 @@ function LiveActivityRow({
             iconName={iconName}
             iconNode={iconNode}
             toolIcon={toolIcon}
+            provider={provider}
             highlighted
           />
         </ActivityShimmerOverlay>
@@ -544,6 +551,7 @@ function LiveActivityContent({
   iconName,
   iconNode,
   toolIcon,
+  provider,
   failed = false,
   announceFailure = false,
   active = false,
@@ -553,12 +561,14 @@ function LiveActivityContent({
   iconName: WorkEntryIconName | undefined;
   iconNode?: ReactNode;
   toolIcon?: ToolActivityIcon | undefined;
+  provider?: TimelineActivityProvider | undefined;
   failed?: boolean;
   announceFailure?: boolean;
   active?: boolean;
   highlighted?: boolean;
 }) {
   const gt = useGT();
+  const { activeThreadEnvironmentId } = use(TimelineRowCtx);
   const showTrailingFailureMark =
     failed && iconName !== undefined && !toolIconAcceptsTint(toolIcon);
 
@@ -581,18 +591,21 @@ function LiveActivityContent({
             {iconNode ? (
               <span className={cn("flex", !highlighted && "opacity-70")}>{iconNode}</span>
             ) : (
-              <ToolActivityIconView
-                icon={toolIcon}
-                fallbackName={iconName}
-                className="block size-4 shrink-0 stroke-2"
-                muted={!highlighted}
-              />
+              <ActivityProviderIcon provider={provider} environmentId={activeThreadEnvironmentId}>
+                <ToolActivityIconView
+                  icon={toolIcon}
+                  fallbackName={iconName}
+                  className="block size-4 shrink-0 stroke-2"
+                  muted={!highlighted}
+                />
+              </ActivityProviderIcon>
             )}
           </span>
         ) : null
       }
       label={
         <span
+          data-live-activity-label={highlighted ? "highlight" : "base"}
           className={cn(
             "block truncate",
             highlighted && "text-foreground",
@@ -656,12 +669,17 @@ export function LiveWorkEntryTimelineRow({
         <WorkLogRow
           icon={
             <span className="flex size-4 items-center justify-center text-icon-muted">
-              <ToolActivityIconView
-                icon={undefined}
-                fallbackName="brain"
-                className="block size-4 shrink-0 stroke-2"
-                muted
-              />
+              <ActivityProviderIcon
+                provider={ctx.activityProviders.forItem(row.thought?.projectedItem?.item)}
+                environmentId={ctx.activeThreadEnvironmentId}
+              >
+                <ToolActivityIconView
+                  icon={undefined}
+                  fallbackName="brain"
+                  className="block size-4 shrink-0 stroke-2"
+                  muted
+                />
+              </ActivityProviderIcon>
             </span>
           }
           label={
@@ -709,6 +727,11 @@ export function LiveWorkEntryTimelineRow({
           )
         }
         iconName={workEntryIconName(row.entry)}
+        provider={
+          !failed && (row.active || row.entry.itemType === "reasoning")
+            ? ctx.activityProviders.forItem(item)
+            : undefined
+        }
         toolIcon={row.entry.toolIcon ?? row.entry.toolSource?.icon}
         failed={failed}
         active={row.active}
@@ -723,49 +746,33 @@ export function WorkGroupToggleTimelineRow({
   row: Extract<TimelineRow, { kind: "work-toggle" }>;
 }) {
   const ctx = use(TimelineRowCtx);
-  return (
-    <WorkGroupHeader
-      label={row.summary}
-      iconName={row.toolSurface ?? toolGroupSummaryIconName(row.summaryKind)}
-      toolIcon={row.toolIcon}
-      failed={row.hasFailure}
-      expanded={row.expanded}
-      createdAt={row.createdAt}
-      timestampFormat={ctx.timestampFormat}
-      onToggle={() => ctx.onToggleWorkGroup(row.groupId, row.id)}
-    />
-  );
-}
-
-function WorkGroupHeader(props: {
-  label: string;
-  iconName: WorkEntryIconName;
-  toolIcon?: ToolActivityIcon | undefined;
-  failed?: boolean | undefined;
-  expanded: boolean;
-  createdAt: string;
-  timestampFormat: TimestampFormat;
-  onToggle: () => void;
-}) {
   const gt = useGT();
+  const provider =
+    row.summaryKind === "reasoning"
+      ? row.reasoningItem
+        ? ctx.activityProviders.forItem(row.reasoningItem)
+        : ctx.activityProviders.forRun(row.runId ?? null)
+      : undefined;
   return (
     <WorkLogButton
       aria-label={
-        props.failed ? gt("{label}, tool call failed", { label: props.label }) : props.label
+        row.hasFailure ? gt("{label}, tool call failed", { label: row.summary }) : row.summary
       }
-      aria-expanded={props.expanded}
-      onClick={props.onToggle}
+      aria-expanded={row.expanded}
+      onClick={() => ctx.onToggleWorkGroup(row.groupId, row.id)}
       icon={
-        <ToolActivityIconView
-          icon={props.toolIcon}
-          fallbackName={props.iconName}
-          className="size-4 shrink-0 stroke-2 text-icon-muted"
-          muted
-        />
+        <ActivityProviderIcon provider={provider} environmentId={ctx.activeThreadEnvironmentId}>
+          <ToolActivityIconView
+            icon={row.toolIcon}
+            fallbackName={row.toolSurface ?? toolGroupSummaryIconName(row.summaryKind)}
+            className="size-4 shrink-0 stroke-2 text-icon-muted"
+            muted
+          />
+        </ActivityProviderIcon>
       }
-      label={<span className="block truncate">{props.label}</span>}
+      label={<span className="block truncate">{row.summary}</span>}
       trailing={
-        <TimelineRowTimestamp createdAt={props.createdAt} timestampFormat={props.timestampFormat} />
+        <TimelineRowTimestamp createdAt={row.createdAt} timestampFormat={ctx.timestampFormat} />
       }
     />
   );

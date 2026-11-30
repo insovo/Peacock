@@ -1,20 +1,23 @@
 # AUR packaging
 
-This directory maintains the [`t3code-bin`](https://aur.archlinux.org/packages/t3code-bin) and
-[`t3code-nightly-bin`](https://aur.archlinux.org/packages/t3code-nightly-bin) packages. Both
-repackage the official x86_64 and ARM64 AppImages from GitHub Releases.
+This directory contains the `peacock-bin` and `peacock-nightly-bin` package
+templates. Both repackage Peacock's x86_64 and ARM64 AppImages from GitHub Releases.
 
 ## Publishing
 
-The release workflow calls `.github/workflows/publish-aur.yml` after publishing a GitHub release;
-the workflow can also be run manually for a specific tag. It selects the stable or nightly
-package, then updates its version and both architectures' asset names and checksums, builds it
-for the host architecture, regenerates `.SRCINFO`, and pushes it to the AUR.
+Set the GitHub repository variables `PEACOCK_RELEASE_REPOSITORY` and
+`PEACOCK_PUBLISH_AUR=true`, and set `AUR_SSH_PRIVATE_KEY` to a key authorized for
+the Peacock AUR packages. The release workflow can then publish either package
+after a GitHub release. You can also run the workflow manually for a specific tag.
+The release script fills in the selected template from GitHub release metadata,
+builds it for the host architecture, and regenerates `.SRCINFO`.
 
 To validate a release on Arch Linux:
 
 ```bash
 sudo pacman -Syu --needed base-devel github-cli jq namcap
-GH_TOKEN=$(gh auth token) RELEASE_TAG=v0.1.7 \
+PEACOCK_RELEASE_REPOSITORY=OWNER/REPOSITORY RELEASE_TAG=v0.1.11 \
   packaging/aur/scripts/release.sh
 ```
+
+Authenticate `gh` first. The script publishes only when `AUR_SSH_PRIVATE_KEY` is set.

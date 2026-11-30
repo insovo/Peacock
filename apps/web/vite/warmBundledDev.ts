@@ -1,10 +1,8 @@
 import type { Plugin, ViteDevServer } from "vite-plus";
 
-// What the first page load pulls in: the app, the managed-auth shell, the chat
-// layout and its landing routes, and the sidebar's project icons.
+// Warm the first page's app shell, chat routes, and sidebar project icons.
 const STARTUP_LAZY_ENTRIES = [
   "src/main.tsx",
-  "src/components/clerk/BrowserManagedAuthShell.tsx",
   "src/routes/_chat.tsx",
   "src/routes/_chat.index.tsx",
   "src/routes/_chat.$environmentId.$threadId.tsx",
@@ -95,7 +93,7 @@ async function warmLazyEntries(
 // Warm them on listening to avoid serial compilation before first paint.
 export function warmBundledDevPlugin(): Plugin {
   return {
-    name: "t3code:warm-bundled-dev",
+    name: "peacock:warm-bundled-dev",
     apply: "serve",
     configureServer(server) {
       if (!server.config.experimental.bundledDev) return;

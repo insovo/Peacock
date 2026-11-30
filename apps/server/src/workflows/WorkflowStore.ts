@@ -6,8 +6,8 @@ import {
   type WorkflowRunReference,
   WorkflowRunStatus,
   WorkflowStep,
-} from "@t3tools/contracts";
-import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
+} from "@peacock/contracts";
+import { splitsSurrogatePair } from "@peacock/shared/assistantCitations";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -420,7 +420,7 @@ export class WorkflowStore extends Context.Service<
     /** What the run touched, in the order it first did. */
     readonly references: (runId: string) => Effect.Effect<ReadonlyArray<WorkflowRunReference>>;
   }
->()("t3/workflows/WorkflowStore") {}
+>()("@peacock/server/workflows/WorkflowStore") {}
 
 export const make = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;

@@ -1,6 +1,6 @@
-import { safeErrorLogAttributes } from "@t3tools/client-runtime/errors";
-import { Persistence } from "@t3tools/client-runtime/platform";
-import type { EnvironmentId } from "@t3tools/contracts";
+import { safeErrorLogAttributes } from "@peacock/client-runtime/errors";
+import { Persistence } from "@peacock/client-runtime/platform";
+import type { EnvironmentId } from "@peacock/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";

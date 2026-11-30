@@ -1,18 +1,17 @@
 {
-  "name": "@t3tools/marketing",
+  "name": "@peacock/marketing",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "stage:install-scripts": "node scripts/stage-install-scripts.mjs",
-    "dev": "node scripts/stage-install-scripts.mjs && astro dev",
-    "build": "node scripts/stage-install-scripts.mjs && astro build",
+    "dev": "astro dev",
+    "build": "astro build",
     "preview": "astro preview",
     "test": "vp test run"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
-    "@t3tools/shared": "workspace:*",
+    "@peacock/shared": "workspace:*",
     "astro": "^7.3.5",
     "sharp": "0.35.5"
   },

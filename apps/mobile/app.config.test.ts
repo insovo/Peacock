@@ -1,12 +1,12 @@
-import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
 import { afterEach, expect, it, vi } from "vite-plus/test";
-
-import appleAppSiteAssociation from "../web/public/.well-known/apple-app-site-association.json";
-import assetLinks from "../web/public/.well-known/assetlinks.json";
 
 // Keep config parsing independent of local env files and build credentials.
 vi.mock("../../scripts/lib/public-config.ts", () => ({
-  loadRepoEnv: () => ({ APP_VARIANT: process.env.APP_VARIANT }),
+  loadRepoEnv: () => ({
+    APP_VARIANT: process.env.APP_VARIANT,
+    EXPO_PUBLIC_HOSTED_APP_URL: process.env.EXPO_PUBLIC_HOSTED_APP_URL,
+    PEACOCK_APPLE_TEAM_ID: process.env.PEACOCK_APPLE_TEAM_ID,
+  }),
 }));
 
 afterEach(() => {
@@ -26,22 +26,36 @@ it.each(["prod", ""])("rejects APP_VARIANT=%j before selecting production IDs", 
 });
 
 it.each([
-  [undefined, "com.t3tools.t3code"],
-  ["development", "com.t3tools.t3code.dev"],
-  ["preview", "com.t3tools.t3code.preview"],
-  ["production", "com.t3tools.t3code"],
-])("keeps the iOS and Android identifiers for APP_VARIANT=%j", async (value, identifier) => {
-  const config = await loadConfig(value);
-  expect(config.ios?.bundleIdentifier).toBe(identifier);
-  expect(config.android?.package).toBe(identifier);
-  // Copied thread links open this app only while app.t3.codes lists it.
-  const host = new URL(DEFAULT_HOSTED_APP_URL).host;
-  expect(config.ios?.associatedDomains).toContain(`applinks:${host}`);
-  expect(appleAppSiteAssociation.applinks.details[0]?.appIDs).toContain(
-    `${config.ios?.appleTeamId}.${identifier}`,
-  );
+  [undefined, "com.peacock.app", "Peacock"],
+  ["development", "com.peacock.app.dev", "Peacock Dev"],
+  ["preview", "com.peacock.app.preview", "Peacock Preview"],
+  ["production", "com.peacock.app", "Peacock"],
+])(
+  "uses Peacock identifiers and leaves hosted links unconfigured for APP_VARIANT=%j",
+  async (value, identifier, name) => {
+    vi.stubEnv("EXPO_PUBLIC_HOSTED_APP_URL", undefined);
+    vi.stubEnv("PEACOCK_APPLE_TEAM_ID", undefined);
+    const config = await loadConfig(value);
+    expect(config.name).toBe(name);
+    expect(config.slug).toBe("peacock");
+    expect(config.updates?.enabled).toBe(false);
+    expect(config.updates?.url).toBeUndefined();
+    expect(config.extra?.eas).toBeUndefined();
+    expect(config.ios?.bundleIdentifier).toBe(identifier);
+    expect(config.android?.package).toBe(identifier);
+    expect(config.ios?.appleTeamId).toBeUndefined();
+    expect(config.ios?.associatedDomains).toBeUndefined();
+    expect(config.android?.intentFilters).toBeUndefined();
+  },
+);
+
+it("uses the configured host and Apple team for Peacock app links", async () => {
+  vi.stubEnv("EXPO_PUBLIC_HOSTED_APP_URL", "https://peacock.example");
+  vi.stubEnv("PEACOCK_APPLE_TEAM_ID", "EXAMPLE123");
+  const config = await loadConfig("production");
+  expect(config.ios?.appleTeamId).toBe("EXAMPLE123");
+  expect(config.ios?.associatedDomains).toEqual(["applinks:peacock.example"]);
   expect(config.android?.intentFilters?.[0]?.data).toEqual([
-    { scheme: "https", host, pathPrefix: "/threads/" },
+    { scheme: "https", host: "peacock.example", pathPrefix: "/threads/" },
   ]);
-  expect(assetLinks.map((link) => link.target.package_name)).toContain(identifier);
 });

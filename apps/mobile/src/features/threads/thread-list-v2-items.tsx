@@ -20,21 +20,23 @@ import type { ThreadMoveDestination } from "./threadOrder";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
-} from "@t3tools/client-runtime/state/shell";
-import type { EnvironmentThreadSearchMatch } from "@t3tools/client-runtime/state/thread-search";
+} from "@peacock/client-runtime/state/shell";
+import type { EnvironmentThreadSearchMatch } from "@peacock/client-runtime/state/thread-search";
 import {
   formatWorkingDurationLabel,
+  resolveThreadModelHistory,
   resolveThreadWorkingStartedAt,
-} from "@t3tools/client-runtime/state/models";
+  usesThreadModelIcons,
+} from "@peacock/client-runtime/state/models";
 import {
   AuthOrchestrationOperateScope,
   type EnvironmentId,
   type EnvironmentMachineKind,
-} from "@t3tools/contracts";
-import { toServerClock } from "@t3tools/client-runtime/clock";
-import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
-import { canSnooze } from "@t3tools/client-runtime/state/thread-settled";
-import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
+} from "@peacock/contracts";
+import { toServerClock } from "@peacock/client-runtime/clock";
+import type { SnoozePresetSetting } from "@peacock/contracts/settings";
+import { canSnooze } from "@peacock/client-runtime/state/thread-settled";
+import { threadChipCopyTarget } from "@peacock/client-runtime/thread-reference";
 import type { MenuAction } from "@react-native-menu/menu";
 import { useNavigation } from "@react-navigation/native";
 import { msg, T, useGT, useMessages } from "gt-react-native";
@@ -47,7 +49,7 @@ import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
 import { Menu } from "../../components/ui/Menu";
 import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";
-import { ProjectFavicon } from "../../components/ProjectFavicon";
+import { ThreadProjectIdentity } from "./ThreadProjectIdentity";
 import {
   ProviderIcon,
   ProviderInstanceIcon,
@@ -541,22 +543,20 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
     [onDeletePendingTask, pendingTask],
   );
 
-  const titleTextInset = props.project ? projectIconSize + 8 : 0;
+  const model =
+    (isDraft ? pendingTask.draft.modelSelection : pendingTask.message.modelSelection) ??
+    props.project?.defaultModelSelection;
   const rowContent = (
     <>
+      <View className="mb-1">
+        <ThreadProjectIdentity
+          project={props.project}
+          models={model ? [model] : []}
+          size={projectIconSize}
+          nameClassName={rowAppearance.tertiaryForegroundClassName}
+        />
+      </View>
       <View className="flex-row items-start gap-2">
-        {props.project ? (
-          <View className="justify-center" style={{ height: titleLineHeight }}>
-            <ProjectFavicon
-              environmentId={pendingTask.environmentId}
-              faviconPath={props.project.faviconPath}
-              projectIcon={props.project.projectIcon}
-              size={projectIconSize}
-              projectTitle={props.project.title}
-              workspaceRoot={props.project.workspaceRoot}
-            />
-          </View>
-        ) : null}
         <Text
           className={cn(
             "flex-1 text-base font-t3-medium",
@@ -605,7 +605,7 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
         ) : null}
       </View>
       {!isDraft ? (
-        <View className="mt-1" style={{ paddingLeft: titleTextInset }}>
+        <View className="mt-1">
           <Text
             className={cn(
               "text-xs",
@@ -619,7 +619,7 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
         </View>
       ) : null}
       {branch || props.environmentLabel ? (
-        <View className="mt-1 flex-row items-center gap-1" style={{ paddingLeft: titleTextInset }}>
+        <View className="mt-1 flex-row items-center gap-1">
           {props.environmentLabel && props.environmentMachine ? (
             <EnvironmentMachineSymbol
               kind={props.environmentMachine}
@@ -1379,22 +1379,23 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       ? primaryAction.swipeHint
       : primaryAction.swipeSnoozeHint;
 
-  const titleTextInset = props.project ? projectIconSize + 8 : 0;
+  const showsModelIcons = usesThreadModelIcons(props.project);
+  const modelHistory = showsModelIcons ? resolveThreadModelHistory(thread) : [];
   const cardContent = (
     <>
+      <View className="mb-1">
+        <ThreadProjectIdentity
+          project={props.project}
+          models={modelHistory}
+          size={projectIconSize}
+          nameClassName={
+            selected
+              ? selectedThreadRowColors.mutedForegroundClassName
+              : rowAppearance.tertiaryForegroundClassName
+          }
+        />
+      </View>
       <View className="flex-row items-start gap-2">
-        {props.project ? (
-          <View className="justify-center" style={{ height: titleLineHeight }}>
-            <ProjectFavicon
-              environmentId={thread.environmentId}
-              faviconPath={props.project.faviconPath}
-              projectIcon={props.project.projectIcon}
-              size={projectIconSize}
-              projectTitle={props.project.title}
-              workspaceRoot={props.project.workspaceRoot}
-            />
-          </View>
-        ) : null}
         <Text
           className={cn(
             "flex-1 text-base",
@@ -1507,7 +1508,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
         </View>
       </View>
       {props.searchMatch ? (
-        <View className="mt-1" style={{ paddingLeft: titleTextInset }}>
+        <View className="mt-1">
           <ThreadSearchMatchExcerpt
             sidebar={sidebarPane}
             match={props.searchMatch}
@@ -1516,7 +1517,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           />
         </View>
       ) : null}
-      <View className="mt-1 flex-row items-center gap-2" style={{ paddingLeft: titleTextInset }}>
+      <View className="mt-1 flex-row items-center gap-2">
         {(rawStatus === "failed" || rawStatus === "limited") && thread.runtime?.lastError ? (
           <Text
             className={cn(
@@ -1599,7 +1600,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
             </Text>
           </Pressable>
         ) : null}
-        {providerInstance ? (
+        {providerInstance && !showsModelIcons ? (
           <View className="flex-row items-center">
             {providerDrivers.slice(0, -1).map(
               (driver, index) => (
@@ -1703,18 +1704,13 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
             sidebarPane && "px-3",
           )}
         >
-          {props.project ? (
-            <View className="opacity-40">
-              <ProjectFavicon
-                environmentId={thread.environmentId}
-                faviconPath={props.project.faviconPath}
-                projectIcon={props.project.projectIcon}
-                size={projectIconSize}
-                projectTitle={props.project.title}
-                workspaceRoot={props.project.workspaceRoot}
-              />
-            </View>
-          ) : null}
+          <View className="opacity-60">
+            <ThreadProjectIdentity
+              project={props.project}
+              models={modelHistory}
+              size={projectIconSize}
+            />
+          </View>
           <View className="min-w-0 flex-1">
             <Text
               className={cn(

@@ -1,21 +1,22 @@
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { errorDisplayMessage } from "@peacock/client-runtime/errors";
 import { T, useGT } from "gt-react-native";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { AppText as Text, AppTextInput } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
 import { ProjectFavicon } from "../../components/ProjectFavicon";
 import * as Dialog from "../../components/ui/Dialog";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
-import { planProjectRemoval } from "@t3tools/client-runtime/state/projects";
+import { AuthOrchestrationOperateScope } from "@peacock/contracts";
+import { planProjectRemoval } from "@peacock/client-runtime/state/projects";
+import { defaultProjectIcon, usesThreadModelIcons } from "@peacock/client-runtime/state/models";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@peacock/client-runtime/state/runtime";
 import {
   deriveProjectGroupLabel,
   type ProjectGroup,
-} from "@t3tools/client-runtime/state/project-grouping";
-import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
+} from "@peacock/client-runtime/state/project-grouping";
+import type { EnvironmentProject } from "@peacock/client-runtime/state/shell";
 import { useNavigation } from "@react-navigation/native";
 import { useRef, useState } from "react";
 import { Platform, Pressable, View } from "react-native";
@@ -168,7 +169,7 @@ function ProjectOverviewContent(props: {
     label: "project update",
     reportFailure: true,
   });
-  const [isOrganizing, setIsOrganizing] = useState(false);
+  const [isUpdatingGroup, setIsUpdatingGroup] = useState(false);
   const memberTargets = allMembers.map((member) =>
     props.connectedTargets.find((entry) => entry.environmentId === member.environmentId),
   );
@@ -186,8 +187,11 @@ function ProjectOverviewContent(props: {
         target.serverConfig.environment.capabilities.projectOrganization === true,
     );
   // One machine at a time, stopping at the first failure, as web does.
-  const organize = async (input: { readonly pinned?: boolean; readonly archived?: boolean }) => {
-    setIsOrganizing(true);
+  const updateGroup = async (
+    update: { readonly pinned?: boolean; readonly archived?: boolean } | typeof defaultProjectIcon,
+  ) => {
+    if (isUpdatingGroup) return;
+    setIsUpdatingGroup(true);
     for (const member of allMembers) {
       if (!readEnvironmentScope(member.environmentId, AuthOrchestrationOperateScope)) {
         Dialog.alert(
@@ -198,7 +202,10 @@ function ProjectOverviewContent(props: {
       }
       const result = await organizeProject({
         environmentId: member.environmentId,
-        input: { projectId: member.id, ...input },
+        input: {
+          projectId: member.id,
+          ...(typeof update === "function" ? update(member) : update),
+        },
       });
       if (result._tag === "Failure") {
         if (!isAtomCommandInterrupted(result)) {
@@ -213,10 +220,14 @@ function ProjectOverviewContent(props: {
         break;
       }
     }
-    setIsOrganizing(false);
+    setIsUpdatingGroup(false);
   };
   const nextName = (draftName ?? displayName).trim();
   const canSave = !isSaving && nextName.length > 0 && nextName !== displayName;
+  const showsModelIcons = allMembers.every(usesThreadModelIcons);
+  const canUpdateIcon = allMembers.every((member) =>
+    removableEnvironments.has(member.environmentId),
+  );
 
   const checkRemovalAccess = (members: readonly EnvironmentProject[]) => {
     const denied = members.find(
@@ -372,6 +383,17 @@ function ProjectOverviewContent(props: {
             ) : null}
           </View>
         </View>
+        <SettingsActionRow
+          icon="brain"
+          label={gt("Use model icons")}
+          description={
+            showsModelIcons
+              ? gt("Threads show their starting model and add icons as you switch models.")
+              : gt("Replace the custom project icon with the thread’s model icons.")
+          }
+          disabled={showsModelIcons || isUpdatingGroup || offline || !canUpdateIcon}
+          onPress={() => void updateGroup(defaultProjectIcon)}
+        />
       </SettingsSection>
 
       {canOrganize ? (
@@ -385,8 +407,8 @@ function ProjectOverviewContent(props: {
                 : gt("Pinned projects come first in project pickers.")
             }
             value={props.group.pinned}
-            disabled={isOrganizing || offline}
-            onValueChange={(pinned) => void organize({ pinned })}
+            disabled={isUpdatingGroup || offline}
+            onValueChange={(pinned) => void updateGroup({ pinned })}
           />
           <SettingsActionRow
             icon="archivebox"
@@ -396,8 +418,8 @@ function ProjectOverviewContent(props: {
                 ? gt("Hidden from project pickers. Threads and files are kept.")
                 : gt("Hides the project from project pickers. Threads and files are kept.")
             }
-            disabled={isOrganizing || offline}
-            onPress={() => void organize({ archived: !props.group.archived })}
+            disabled={isUpdatingGroup || offline}
+            onPress={() => void updateGroup({ archived: !props.group.archived })}
           />
         </SettingsSection>
       ) : null}

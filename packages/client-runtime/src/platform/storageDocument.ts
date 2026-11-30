@@ -1,4 +1,4 @@
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@peacock/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
@@ -40,6 +40,23 @@ export const EMPTY_CONNECTION_CATALOG_DOCUMENT: ConnectionCatalogDocument = Obje
   remoteDpopTokens: [],
   disabledEnvironmentIds: [],
 });
+
+export function directCatalogTargets(
+  document: ConnectionCatalogDocument,
+): ConnectionCatalogDocument["targets"] {
+  const cloudProfiles = new Set(
+    document.profiles.flatMap((profile) =>
+      profile._tag === "BearerConnectionProfile" && profile.authorization === "t3-connect"
+        ? [profile.connectionId]
+        : [],
+    ),
+  );
+  return document.targets.filter(
+    (target) =>
+      target._tag !== "RelayConnectionTarget" &&
+      (target._tag !== "BearerConnectionTarget" || !cloudProfiles.has(target.connectionId)),
+  );
+}
 
 export function replaceCatalogValue<A>(
   values: ReadonlyArray<A>,

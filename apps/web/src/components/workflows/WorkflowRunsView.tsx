@@ -1,4 +1,4 @@
-import { type EnvironmentId, type WorkflowRunReference } from "@t3tools/contracts";
+import { type EnvironmentId, type WorkflowRunReference } from "@peacock/contracts";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { WorkflowIcon } from "lucide-react";
 import * as Schema from "effect/Schema";
@@ -36,13 +36,12 @@ import {
   type WorkflowListTab,
   type WorkflowRunNode,
   workflowRunInvolves,
-} from "@t3tools/client-runtime/workflows";
+} from "@peacock/client-runtime/workflows";
 
-const WORKFLOWS_GUIDE_URL = "https://github.com/pingdotgg/t3code/blob/main/docs/user/workflows.md";
 const EVERY_WORKFLOW = "";
 // Never a kind: the questions of no kind are filtered by the empty kind.
 const EVERY_KIND = "*";
-const QUESTION_KIND_KEY = "t3code:workflows:question-kind";
+const QUESTION_KIND_KEY = "peacock:workflows:question-kind";
 const TABS: ReadonlyArray<{ readonly value: WorkflowListTab; readonly label: string }> = [
   {
     value: "needs-you",
@@ -184,15 +183,7 @@ export function WorkflowRunsView({
             >
               Definitions
             </button>
-            , or ask an agent to.{" "}
-            <a
-              href={WORKFLOWS_GUIDE_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="underline underline-offset-2 hover:text-foreground"
-            >
-              Read the guide
-            </a>
+            , or ask an agent to.
           </T>
         }
       />,

@@ -1,8 +1,3 @@
-# Security policy
+# Peacock vulnerability reporting
 
-Report security vulnerabilities affecting T3 Code or T3 Tools-operated infrastructure to
-[security@t3.codes](mailto:security@t3.codes). Please do not disclose them publicly until we have had
-a reasonable opportunity to investigate and remediate them.
-
-See the [full security policy](https://t3.codes/security-policy) for reporting details, scope,
-and safe harbor terms for good-faith research.
+Use the private vulnerability reporting channel of the Peacock repository when it is available. Include the affected version, impact, and enough detail to reproduce the issue. Send production secrets and personal data only through an agreed private channel when they are necessary to investigate.

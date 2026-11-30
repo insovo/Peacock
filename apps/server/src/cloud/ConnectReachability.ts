@@ -4,8 +4,10 @@ import {
   connectReachabilityHelpUrl,
   type EnvironmentConnectReachability,
   formatConnectReachable,
-} from "@t3tools/contracts";
-import { readTailscaleExitNode, type TailscaleExitNode } from "@t3tools/tailscale";
+} from "@peacock/contracts";
+import { peacockReleaseRepository } from "@peacock/shared/cliRelease";
+import * as HostProcess from "@peacock/shared/HostProcess";
+import { readTailscaleExitNode, type TailscaleExitNode } from "@peacock/tailscale";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -84,21 +86,21 @@ export function classifyReachability(
     fix: string,
     hint: string | null = null,
   ): Unreachable => ({ status: "unreachable", checkedAt, cause, reason, hint, fix });
-  const restart = "Restart T3 Code. If it stays, run `t3 connect` again.";
+  const restart = "Restart Peacock. If it stays, run `peacock connect` again.";
 
   if (!facts.managedTunnelConfigured) {
-    // A running server reads the link `t3 connect` stores only at startup.
+    // A running server reads the link `peacock connect` stores only at startup.
     return fail(
       "not_linked",
-      "The server has not set up a T3 Connect tunnel.",
-      "Run `t3 connect`, then restart T3 Code so it applies the link.",
+      "The server has not set up a Peacock Connect tunnel.",
+      "Run `peacock connect`, then restart Peacock so it applies the link.",
     );
   }
   if (connector === null) {
     return fail(
       "connector_not_running",
       "The tunnel client (cloudflared) is not running.",
-      "Restart T3 Code. If it stays down, check the server log for relay client errors.",
+      "Restart Peacock. If it stays down, check the server log for relay client errors.",
     );
   }
   const status = endpoint?.kind === "status" ? endpoint.status : null;
@@ -130,8 +132,8 @@ export function classifyReachability(
   if (status === 502) {
     return fail(
       "origin_unreachable",
-      "The tunnel is up, but it cannot reach the T3 server on this machine.",
-      "Restart T3 Code so the tunnel uses the port the server listens on.",
+      "The tunnel is up, but it cannot reach the Peacock server on this machine.",
+      "Restart Peacock so the tunnel uses the port the server listens on.",
     );
   }
   if (endpoint === null || connector.readyConnections === 0) {
@@ -154,15 +156,15 @@ export function classifyReachability(
   if (status === 530 && cloudflareError === "1016") {
     return fail(
       "dns_failed",
-      "The T3 Connect address no longer points to this machine's tunnel (Cloudflare error 1016). T3 Connect may have removed this environment.",
-      "Link this environment again. Turn T3 Connect off and on in Settings > Sharing & access, or run `t3 connect link` and then restart T3 Code.",
+      "The Peacock Connect address no longer points to this machine's tunnel (Cloudflare error 1016). Peacock Connect may have removed this environment.",
+      "Link this environment again. Turn Peacock Connect off and on in Settings > Sharing & access, or run `peacock connect link` and then restart Peacock.",
     );
   }
   if (status !== null) {
     const code = cloudflareError === undefined ? "" : ` (Cloudflare error ${cloudflareError})`;
     return fail(
       "unexpected_response",
-      `The T3 Connect address answered with HTTP ${status}${code}.`,
+      `The Peacock Connect address answered with HTTP ${status}${code}.`,
       restart,
     );
   }
@@ -172,7 +174,7 @@ export function classifyReachability(
     if (endpoint.existsPublicly === true) {
       return fail(
         "dns_failed",
-        "The T3 Connect address resolves in public DNS, but this network's DNS still has an old cached answer that it does not exist.",
+        "The Peacock Connect address resolves in public DNS, but this network's DNS still has an old cached answer that it does not exist.",
         "Wait. The cached answer usually clears within about 30 minutes.",
         exitNodeHint(exitNode),
       );
@@ -180,33 +182,34 @@ export function classifyReachability(
     if (endpoint.existsPublicly === false) {
       return fail(
         "dns_failed",
-        "The T3 Connect address is missing from public DNS. The relay did not publish it.",
+        "The Peacock Connect address is missing from public DNS. The relay did not publish it.",
         restart,
       );
     }
     return fail(
       "dns_failed",
-      "The T3 Connect address does not resolve from this machine.",
+      "The Peacock Connect address does not resolve from this machine.",
       "Check the DNS settings on this machine or its VPN.",
       exitNodeHint(exitNode),
     );
   }
   return fail(
     "timeout",
-    "The T3 Connect address did not answer from this machine.",
+    "The Peacock Connect address did not answer from this machine.",
     "Check the network, VPN, or proxy on this machine.",
     exitNodeHint(exitNode),
   );
 }
 
 /** The loud diagnosis the CLI prints and the server logs. */
-export function formatReachabilityFailure(result: Unreachable): string {
+function formatReachabilityFailure(result: Unreachable, repository: string | undefined): string {
+  const helpUrl = connectReachabilityHelpUrl(result.cause, repository);
   return [
-    "✕ T3 Connect is NOT reachable from other devices",
+    "✕ Peacock Connect is NOT reachable from other devices",
     `  ${result.reason}`,
     ...(result.hint ? [`  ${result.hint}`] : []),
     `  Fix: ${result.fix}`,
-    `  More info: ${connectReachabilityHelpUrl(result.cause)}`,
+    ...(helpUrl ? [`  More info: ${helpUrl}`] : []),
   ].join("\n");
 }
 
@@ -250,7 +253,7 @@ export class ConnectReachability extends Context.Service<
     readonly check: Effect.Effect<EnvironmentConnectReachability>;
     readonly latest: Effect.Effect<Option.Option<EnvironmentConnectReachability>>;
   }
->()("t3/cloud/ConnectReachability") {}
+>()("@peacock/server/cloud/ConnectReachability") {}
 
 const make = Effect.gen(function* () {
   const runtime = yield* ManagedEndpointRuntime.CloudManagedEndpointRuntime;
@@ -470,12 +473,14 @@ const make = Effect.gen(function* () {
       // A connector that has not connected yet is usually still starting; the
       // runtime restarts it, and an unreachable edge is reported as its own cause.
       const log = result.cause === "connector_not_ready" ? Effect.logWarning : Effect.logError;
-      yield* log(`\n${formatReachabilityFailure(result)}`).pipe(
+      const environment = yield* HostProcess.Environment;
+      const repository = peacockReleaseRepository(environment.PEACOCK_RELEASE_REPOSITORY);
+      yield* log(`\n${formatReachabilityFailure(result, repository)}`).pipe(
         Effect.annotateLogs({ cause: result.cause }),
       );
     } else {
       yield* Effect.logInfo(
-        `T3 Connect is reachable from other devices. ${formatConnectReachable(result)}`,
+        `Peacock Connect is reachable from other devices. ${formatConnectReachable(result)}`,
       );
     }
     return result;

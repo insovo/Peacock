@@ -1,4 +1,4 @@
-import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
+import { backgroundWorkHoldsCompletion } from "@peacock/shared/orchestrationV2PendingBackgroundWork";
 import { threadPullRequestsOf } from "../threadPullRequests.ts";
 import type {
   ThreadLinkedPullRequest,
@@ -12,11 +12,13 @@ import type {
   OrchestrationV2ThreadShell,
   PlanId,
   ProjectId,
+  ProjectIconOverride,
   ProviderDriverKind,
   ProviderInstanceId,
   RunId,
   ThreadId,
-} from "@t3tools/contracts";
+  ThreadModelIdentity,
+} from "@peacock/contracts";
 import * as DateTime from "effect/DateTime";
 import { mFallback, msg } from "gt-i18n";
 import type { MFunctionType } from "gt-i18n/types";
@@ -26,6 +28,30 @@ import { formatSubagentDisplayTitle } from "./subagentDisplay.ts";
 export interface EnvironmentProject extends OrchestrationProjectShell {
   readonly environmentId: EnvironmentId;
   readonly isScratch?: true;
+}
+
+const SCRATCH_PROJECT_ICON = {
+  kind: "lucide",
+  name: "message-square-dashed",
+  color: "gray",
+} as const satisfies ProjectIconOverride;
+
+export function defaultProjectIcon(project: Pick<EnvironmentProject, "isScratch">) {
+  return { faviconPath: null, projectIcon: project.isScratch ? SCRATCH_PROJECT_ICON : null };
+}
+
+export function usesThreadModelIcons(
+  project: Pick<EnvironmentProject, "isScratch" | "projectIcon" | "faviconPath"> | null,
+): boolean {
+  if (project?.faviconPath != null) return false;
+  const icon = project?.projectIcon;
+  return (
+    icon == null ||
+    (project?.isScratch === true &&
+      icon.kind === "lucide" &&
+      icon.name === SCRATCH_PROJECT_ICON.name &&
+      icon.color === SCRATCH_PROJECT_ICON.color)
+  );
 }
 
 /**
@@ -198,16 +224,16 @@ export interface EnvironmentThreadShell {
   readonly unsettledAt: string | null;
   readonly snoozedUntil: string | null;
   readonly snoozedAt: string | null;
-  readonly limitRecovery?: import("@t3tools/contracts").OrchestrationV2LimitRecovery | null;
+  readonly limitRecovery?: import("@peacock/contracts").OrchestrationV2LimitRecovery | null;
   readonly pinnedAt: string | null;
   readonly autoSettleDisabledAt?: string | null;
   readonly pinOrderKey: string | null;
   readonly activeOrderKey: string | null;
-  readonly pullRequests: ReadonlyArray<import("@t3tools/contracts").ThreadPullRequestLink>;
+  readonly pullRequests: ReadonlyArray<import("@peacock/contracts").ThreadPullRequestLink>;
   readonly linkedPullRequest?: ThreadLinkedPullRequest | null;
   readonly branchPullRequest?: ThreadLinkedPullRequest | null;
   /** Absent from rows built before issue linking; the server sends an empty list. */
-  readonly issues?: ReadonlyArray<import("@t3tools/contracts").ThreadIssueLink>;
+  readonly issues?: ReadonlyArray<import("@peacock/contracts").ThreadIssueLink>;
   /**
    * Server-tracked visited watermark. `undefined` means the environment's
    * server predates visited tracking and clients should fall back to any
@@ -215,7 +241,7 @@ export interface EnvironmentThreadShell {
    */
   readonly lastVisitedAt?: string | null;
   /** Server-tracked open history for search ranking. */
-  readonly opens?: import("@t3tools/contracts").OrchestrationV2ThreadOpens | null;
+  readonly opens?: import("@peacock/contracts").OrchestrationV2ThreadOpens | null;
   readonly titleRegeneration?: { readonly requestId: string; readonly startedAt: string } | null;
   readonly deletedAt: string | null;
   readonly source: OrchestrationV2ThreadShell;
@@ -386,6 +412,46 @@ export function scopeThreadShell(
 }
 
 const THREAD_PROVIDER_STACK_LIMIT = 3;
+
+export function resolveThreadModelHistory(
+  thread: Pick<EnvironmentThreadShell, "modelSelection" | "source">,
+): ReadonlyArray<ThreadModelIdentity> {
+  const history = thread.source.modelSelectionHistory ?? [];
+  const current = thread.modelSelection;
+  return history.some(
+    ({ instanceId, model }) => instanceId === current.instanceId && model === current.model,
+  )
+    ? history
+    : [...history, { instanceId: current.instanceId, model: current.model }];
+}
+
+export function compactThreadModelHistory(
+  history: ReadonlyArray<ThreadModelIdentity>,
+): ReadonlyArray<ThreadModelIdentity> {
+  return history.length > 4 ? [...history.slice(0, 1), ...history.slice(-2)] : history;
+}
+
+const THREAD_MODEL_BRANDS = [
+  [/^(?:gpt|chatgpt|codex|o[1-9])(?:[-.]|$)/, "openai"],
+  [/^(?:claude|opus|sonnet|haiku)(?:[-.]|$)/, "anthropic"],
+  [/^grok(?:[-.]|$)/, "xai"],
+  [/^(?:gemini|gemma)(?:[-.]|$)/, "google"],
+  [/^(?:composer|cursor)(?:[-.]|$)/, "cursor"],
+  [/^deepseek(?:[-.]|$)/, "deepseek"],
+  [/^qwen(?:[-.]|\d|$)/, "qwen"],
+  [/^kimi(?:[-.]|\d|$)/, "moonshotai"],
+  [/^minimax(?:[-.]|$)/, "minimax"],
+  [/^glm(?:[-.]|\d|$)/, "zai"],
+  [/^(?:mistral|ministral|mixtral|codestral|devstral)(?:[-.]|$)/, "mistral"],
+  [/^llama(?:[-.]|\d|$)/, "meta"],
+  [/^(?:command-r|command-a)(?:[-.]|$)/, "cohere"],
+  [/^nemotron(?:[-.]|$)/, "nvidia"],
+] as const;
+
+export function resolveThreadModelBrand(model: string) {
+  const slug = model.toLowerCase().split("/").at(-1) ?? "";
+  return THREAD_MODEL_BRANDS.find(([pattern]) => pattern.test(slug))?.[1];
+}
 
 export function resolveThreadProviderStack(
   thread: Pick<EnvironmentThreadShell, "providerInstanceHistory" | "modelSelection" | "runtime">,

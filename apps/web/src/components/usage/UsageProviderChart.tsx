@@ -1,16 +1,16 @@
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
-import type { UsageProviderKind } from "@t3tools/contracts";
+import type { UsageProviderKind } from "@peacock/contracts";
 import { T, useGT, useLocale, useMessages } from "gt-react";
 import { useLayoutEffect, useRef, useState } from "react";
 
-import type { DailyTotals, HourlyTotals } from "@t3tools/shared/usageMerge";
+import type { DailyTotals, HourlyTotals } from "@peacock/shared/usageMerge";
 import {
   formatDayShort,
   formatHourShort,
   formatTokens,
   formatUsd,
-} from "@t3tools/shared/usageFormat";
-import { formatRelativeHourShort } from "@t3tools/shared/usageFormatCopy";
+} from "@peacock/shared/usageFormat";
+import { formatRelativeHourShort } from "@peacock/shared/usageFormatCopy";
 import { cn } from "~/lib/utils";
 import { PROVIDER_ORDER, PROVIDER_PRESENTATION } from "./usageProviders";
 import { observeResize } from "~/lib/observeResize";

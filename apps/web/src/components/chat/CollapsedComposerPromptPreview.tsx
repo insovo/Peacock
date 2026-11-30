@@ -1,8 +1,8 @@
-import { isProviderSkillUserInvocable } from "@t3tools/client-runtime/providerSkills";
-import type { ServerProviderSkill } from "@t3tools/contracts";
-import { assistantCitationLabel } from "@t3tools/shared/assistantCitations";
-import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
-import { fileDisplayName } from "@t3tools/shared/path";
+import { isProviderSkillUserInvocable } from "@peacock/client-runtime/providerSkills";
+import type { ServerProviderSkill } from "@peacock/contracts";
+import { assistantCitationLabel } from "@peacock/shared/assistantCitations";
+import { formatProviderSkillDisplayName } from "@peacock/shared/inlineSkills";
+import { fileDisplayName } from "@peacock/shared/path";
 import {
   CircleDashedIcon,
   ImageIcon,

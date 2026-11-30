@@ -35,19 +35,33 @@ export function SettingsLegalDocumentRouteScreen({
       title={documentName}
       accessibilityLabel={gt("Close legal document")}
       onClose={() => navigation.goBack()}
-      actions={[
-        {
-          accessibilityLabel: gt("Open legal documents in external browser"),
-          icon: "safari",
-          onPress: () => void tryOpenExternalUrl(safeExternalUrl),
-        },
-      ]}
+      actions={
+        safeExternalUrl
+          ? [
+              {
+                accessibilityLabel: gt("Open legal documents in external browser"),
+                icon: "safari",
+                onPress: () => void tryOpenExternalUrl(safeExternalUrl),
+              },
+            ]
+          : []
+      }
     />
   );
 
   const openExternalUrl = (url: string) => {
     void tryOpenExternalUrl(url);
   };
+  if (!documentUrl) {
+    return (
+      <View className="flex-1 bg-sheet">
+        {headerOptions}
+        <Text className="m-8 text-center text-foreground-muted">
+          <T>Legal documents are unavailable for this build.</T>
+        </Text>
+      </View>
+    );
+  }
   if (loadError) {
     return (
       <View className="flex-1 bg-sheet">

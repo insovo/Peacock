@@ -1,18 +1,19 @@
 import appCss from "../index.css?inline";
-import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
-import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import type { EnvironmentServerConfig } from "@peacock/client-runtime/connection";
+import { scopeProjectRef, scopeThreadRef } from "@peacock/client-runtime/environment";
 import * as shelfHooks from "../state/olderSettledShelf";
 import { createWorkspaceFocusController, workspaceAreaProps } from "../lib/workspaceFocus";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import type { EnvironmentThreadShell } from "@peacock/client-runtime/state/shell";
 import {
   DEFAULT_CLIENT_SETTINGS,
   EnvironmentId,
   type LocalApi,
   ProjectId,
+  ProviderInstanceId,
   ThreadId,
   type ScopedThreadRef,
-} from "@t3tools/contracts";
-import { isMacPlatform } from "@t3tools/shared/keybindings";
+} from "@peacock/contracts";
+import { isMacPlatform } from "@peacock/shared/keybindings";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
@@ -51,7 +52,7 @@ vi.mock("../state/use-orchestration-command", { spy: true });
 vi.mock("../localApi", { spy: true });
 vi.mock(import("../state/server"), async (original) => {
   const { Atom } = await import("effect/reactivity");
-  const { compileResolvedKeybindingsConfig } = await import("@t3tools/shared/keybindings");
+  const { compileResolvedKeybindingsConfig } = await import("@peacock/shared/keybindings");
   // The desktop defaults: holding Mod alone already matches a thread jump.
   const keybindings = compileResolvedKeybindingsConfig([
     { key: "mod+1", command: "thread.jump.1" },
@@ -263,6 +264,58 @@ function threadShell(projectId: ProjectId, index: number): EnvironmentThreadShel
     title: `Thread ${index}`,
   });
 }
+
+it("shows model history after the project name in thread cards", async () => {
+  using stack = new DisposableStack();
+  const previousSettings = getClientSettings();
+  stack.defer(() => __setClientSettingsForTests(previousSettings));
+  __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, boringSidebarEnabled: false });
+  const activeProject = project("Model project");
+  const thread = threadShell(activeProject.id, 0);
+  const threadRef = scopeThreadRef(thread.environmentId, thread.id);
+  const initial = { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.4" };
+  const current = { instanceId: ProviderInstanceId.make("custom"), model: "unrecognized-model" };
+  vi.mocked(useProjects).mockReturnValue([activeProject]);
+  vi.mocked(useQuietThreadShells).mockReturnValue([
+    {
+      ...thread,
+      modelSelection: current,
+      source: { ...thread.source, modelSelection: current, modelSelectionHistory: [initial] },
+    },
+  ]);
+  vi.mocked(useThreadRouteTarget).mockReturnValue({ kind: "server", threadRef });
+  vi.mocked(useHandleNewThread).mockReturnValue({
+    activeDraftThread: null,
+    activeThread: null,
+    defaultProjectRef: scopeProjectRef(activeProject.environmentId, activeProject.id),
+    defaultProjectFallbackReady: true,
+    handleNewThread: vi.fn().mockResolvedValue(null),
+    routeDraftId: null,
+    routeThreadRef: threadRef,
+  });
+  await using screen = await render(
+    <>
+      <style>{appCss}</style>
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>
+    </>,
+    { router: "/local/thread-0" },
+  );
+  const card = screen.getByTestId("sidebar-row-card").first();
+  const name = card.getByText(activeProject.title).element();
+  const icons = card.getByRole("img", { name: "gpt-5.4, unrecognized-model" }).element();
+  expect(name.compareDocumentPosition(icons) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const glyphs = icons.querySelectorAll("[data-model]");
+  expect(Array.from(glyphs, (glyph) => glyph.getAttribute("data-model"))).toEqual([
+    "gpt-5.4",
+    "unrecognized-model",
+  ]);
+  expect(glyphs[1]?.querySelector(".lucide-brain")).toBeTruthy();
+  expect(glyphs[1]!.getBoundingClientRect().left).toBeLessThan(
+    glyphs[0]!.getBoundingClientRect().right,
+  );
+});
 
 describe("sidebar render isolation", () => {
   // regression: #33100 Cmd+J re-rendered every sidebar row, which took hundreds of ms with many threads

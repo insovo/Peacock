@@ -3,8 +3,8 @@ import {
   EnvironmentId,
   type RelayClientInstallProgressEvent,
   WS_METHODS,
-} from "@t3tools/contracts";
-import { RelayWebClientId } from "@t3tools/contracts/relay";
+} from "@peacock/contracts";
+import { RelayWebClientId } from "@peacock/contracts/relay";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -19,11 +19,11 @@ import {
   BearerConnectionTarget,
   PrimaryConnectionTarget,
   EnvironmentSupervisor,
-} from "@t3tools/client-runtime/connection";
-import { type RpcSession } from "@t3tools/client-runtime/rpc";
-import { EnvironmentRegistry } from "@t3tools/client-runtime/connection";
-import { ManagedRelay } from "@t3tools/client-runtime/relay";
-import { layerRemoteHttpClient } from "@t3tools/client-runtime/rpc";
+} from "@peacock/client-runtime/connection";
+import { type RpcSession } from "@peacock/client-runtime/rpc";
+import { EnvironmentRegistry } from "@peacock/client-runtime/connection";
+import { ManagedRelay } from "@peacock/client-runtime/relay";
+import { layerRemoteHttpClient } from "@peacock/client-runtime/rpc";
 import { __resetDesktopPrimaryAuthForTests } from "../environments/primary/desktopAuth";
 
 import { readCloudLinkState, unlinkEnvironmentFromCloud } from "./linkEnvironment";
@@ -41,18 +41,6 @@ const SAVED_SERVICE_TARGET = {
   httpBaseUrl: "http://127.0.0.1:3773",
   wsBaseUrl: "ws://127.0.0.1:3773",
 };
-
-const relayClientInstallDialog = vi.hoisted(() => ({
-  requestConfirmation: vi.fn(),
-  reportProgress: vi.fn(),
-  finish: vi.fn(),
-}));
-
-vi.mock("./relayClientInstallDialog", () => ({
-  requestRelayClientInstallConfirmation: relayClientInstallDialog.requestConfirmation,
-  reportRelayClientInstallProgress: relayClientInstallDialog.reportProgress,
-  finishRelayClientInstall: relayClientInstallDialog.finish,
-}));
 
 const createProof = vi.fn(() => Effect.succeed("dpop-proof"));
 const layerDpopSigner = Layer.succeed(
@@ -188,8 +176,6 @@ function withServices<A, E>(
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.stubEnv("VITE_T3CODE_RELAY_URL", "https://relay.example.test");
-  relayClientInstallDialog.requestConfirmation.mockResolvedValue(true);
 });
 
 afterEach(() => {
@@ -214,7 +200,7 @@ describe("web cloud link environment client", () => {
       );
       vi.stubGlobal("fetch", fetchMock);
       vi.stubGlobal("window", {
-        location: { origin: "t3code://app" },
+        location: { origin: "peacock://app" },
         desktopBridge: {
           getLocalEnvironmentBearerToken: vi.fn().mockResolvedValue("desktop-bearer-token"),
         } as unknown as DesktopBridge,
@@ -240,48 +226,29 @@ describe("web cloud link environment client", () => {
     }),
   );
 
-  it.effect("reports why the relay kept the environment after a local unlink", () =>
+  it.effect("keeps unlink local when the relay is disabled", () =>
     Effect.gen(function* () {
-      const fetchMock = vi.fn((input: RequestInfo | URL) =>
-        Promise.resolve(
-          String(input).startsWith("https://relay.example.test/")
-            ? Response.json(
-                {
-                  _tag: "RelayInternalError",
-                  code: "internal_error",
-                  reason: "upstream_unavailable",
-                  traceId: "trace-unlink",
-                },
-                { status: 500 },
-              )
-            : Response.json({ ok: true, endpointRuntimeStatus: null }),
-        ),
+      const fetchMock = vi.fn(async (_input: RequestInfo | URL) =>
+        Response.json({ ok: true, endpointRuntimeStatus: null }),
       );
       vi.stubGlobal("fetch", fetchMock);
       vi.stubGlobal("window", {
-        location: { origin: "t3code://app" },
+        location: { origin: "peacock://app" },
         desktopBridge: {
           getLocalEnvironmentBearerToken: vi.fn().mockResolvedValue("desktop-bearer-token"),
         } as unknown as DesktopBridge,
       });
 
-      const error = yield* withServices(
+      yield* withServices(
         unlinkEnvironmentFromCloud({
           target: { environmentId: EnvironmentId.make(TARGET.environmentId) },
           clerkToken: "clerk-token",
         }),
-      ).pipe(Effect.flip);
+      );
 
       expect(fetchMock.mock.calls.map(([input]) => String(input))).toEqual([
         "http://127.0.0.1:3000/api/connect/unlink",
-        "https://relay.example.test/v1/client/environment-links/environment-1",
       ]);
-      expect(error).toMatchObject({
-        _tag: "CloudEnvironmentLinkError",
-        message:
-          "Disconnected locally, but T3 Connect did not confirm it removed this environment: Relay encountered an internal error (upstream_unavailable).",
-        traceId: "trace-unlink",
-      });
     }),
   );
 });

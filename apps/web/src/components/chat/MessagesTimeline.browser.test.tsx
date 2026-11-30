@@ -1,4 +1,4 @@
-import { injectHtmlRenderBootstrap } from "@t3tools/shared/htmlRender";
+import { injectHtmlRenderBootstrap } from "@peacock/shared/htmlRender";
 import { HtmlRenderDocument } from "../files/BrowserDocumentFrame";
 import { AudioPreview } from "../files/AudioPreview";
 import { cdp, page, userEvent } from "vite-plus/test/browser";
@@ -9,6 +9,8 @@ import {
   NodeId,
   ProviderDriverKind,
   ProviderInstanceId,
+  ProviderThreadId,
+  ProviderTurnId,
   RunAttemptId,
   RunId,
   RuntimeRequestId,
@@ -16,7 +18,7 @@ import {
   ScheduledTaskId,
   ThreadId,
   type OrchestrationV2Subagent,
-} from "@t3tools/contracts";
+} from "@peacock/contracts";
 import { type LegendListRef } from "@legendapp/list/react";
 import {
   createRef,
@@ -33,6 +35,7 @@ import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import "~/index.css";
 
 import { environmentThreadDetails } from "../../state/threads";
+import { getThemeSnapshot, setAppearanceMode, setTheme } from "../../hooks/useTheme";
 import { act, fakeTimers, render, stubGlobal } from "../../../test/render";
 import { MessagesTimeline } from "./MessagesTimeline";
 import { createWorkspaceFocusController, workspaceAreaProps } from "../../lib/workspaceFocus";
@@ -46,8 +49,8 @@ import { ViewedImagesTimelineRow } from "./TimelineWorkEntryRow";
 import { THOUGHT_PREVIEW_MAX_LENGTH, thoughtPreviewMarkdown } from "./TimelineWorkEntryRow.logic";
 import { wordsHast } from "~/markdown/wordsHast";
 import { TimelineRowCtx } from "./timelineRowContext";
-import { searchableMessageSegments } from "@t3tools/shared/threadFindText";
-import { countThreadSearchOccurrences } from "@t3tools/shared/threadSearch";
+import { searchableMessageSegments } from "@peacock/shared/threadFindText";
+import { countThreadSearchOccurrences } from "@peacock/shared/threadSearch";
 import { collectThreadFindRanges } from "./threadFindHighlights";
 import { toastManager } from "../ui/toast";
 import type { CitedHistory } from "./citationProcedure";
@@ -56,8 +59,8 @@ import { rememberTimelinePosition } from "./timelineScrollAnchoring";
 import {
   COMPOSER_CONTEXT_CLIPBOARD_MIME,
   decodeComposerContextFragment,
-} from "@t3tools/shared/composerContextClipboard";
-import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
+} from "@peacock/shared/composerContextClipboard";
+import { collectComposerContextReferences } from "@peacock/shared/composerContextReferences";
 
 const environmentQuery = vi.hoisted(() => ({
   error: "Pull request not found" as string | null,
@@ -229,6 +232,71 @@ const TASK_ID = ScheduledTaskId.make("task-1");
 const AUTOMATION_PROMPT = "Triage the inbox\n\nLabel every new issue and close duplicates.";
 
 describe("MessagesTimeline work rows", () => {
+  it("shows the original model service on a collapsed thought group in Coffee Character Flow", async () => {
+    const previousTheme = getThemeSnapshot();
+    using _theme = {
+      [Symbol.dispose]: () => {
+        setTheme(previousTheme.theme);
+        setAppearanceMode(previousTheme.appearanceMode);
+      },
+    };
+    expect(setTheme("coffee-character-flow")).toBe(true);
+    expect(setAppearanceMode("dark")).toBe(true);
+
+    const driver = ProviderDriverKind.make("opencode");
+    const instanceId = ProviderInstanceId.make("opencode");
+    const providerThreadId = ProviderThreadId.make("historical-thread");
+    const providerTurnId = ProviderTurnId.make("historical-turn");
+    const entries = ["First thought", "Second thought", "Third thought"].map((text, ordinal) =>
+      work(`thought-${ordinal}`, {
+        tone: "thinking",
+        itemType: "reasoning",
+        toolLifecycleStatus: "completed",
+        label: "Thought",
+        detail: text,
+        projectedItem: v2Item("reasoning", {
+          id: `thought-${ordinal}`,
+          runId: null,
+          providerThreadId,
+          providerTurnId,
+          ordinal,
+          text,
+          streaming: false,
+        }),
+      }),
+    );
+    await using screen = await renderTimeline(entries, {
+      resolvedTheme: "dark",
+      activityProjection: {
+        thread: { activeProviderThreadId: null },
+        providerThreads: [{ id: providerThreadId, driver, providerInstanceId: instanceId }],
+        providerTurns: [
+          {
+            id: providerTurnId,
+            providerThreadId,
+            runAttemptId: null,
+            nativeTurnRef: null,
+            ordinal: 1,
+            model: "deepseek/deepseek-reasoner",
+          },
+        ],
+        attempts: [],
+        runs: [],
+      },
+    });
+    const group = screen.getByRole("button", { name: "Thought (×3)" });
+    await expect.element(group).toBeVisible();
+    expect(
+      group
+        .element()
+        .querySelector(
+          '[data-activity-provider-service="DeepSeek"] [data-slot="activity-provider-icon"]',
+        )
+        ?.checkVisibility(),
+    ).toBe(true);
+    expect(group.element().querySelector(".lucide-brain")?.checkVisibility() ?? false).toBe(false);
+  });
+
   it("keeps a tall HTML preview in place when its last accordion opens at the bottom", async () => {
     const props = baseProps();
     const html = injectHtmlRenderBootstrap(`<div style="height:1400px">Earlier preview content</div>
@@ -1631,7 +1699,7 @@ describe("MessagesTimeline agent messages", () => {
     expect(screen.buttons("Open thread")).toHaveLength(0);
   });
 
-  it("leaves messages sent by T3 Code as full bubbles", async () => {
+  it("leaves messages sent by Peacock as full bubbles", async () => {
     setup();
     await using screen = await renderTimeline([
       message(AGENT_MESSAGE, { createdBy: "agent", creationSource: "server" }),

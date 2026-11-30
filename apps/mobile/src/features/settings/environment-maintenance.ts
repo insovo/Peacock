@@ -4,14 +4,14 @@ import {
   type AuthSessionState,
   type ExecutionEnvironmentCapabilities,
   type ServerProvider,
-} from "@t3tools/contracts";
+} from "@peacock/contracts";
 import {
-  CLI_RELEASES_PAGE_URL,
   cliReleaseChannelOf,
   cliReleaseIndexPageUrl,
   newestCliReleaseVersion,
-} from "@t3tools/shared/cliRelease";
-import { compareSemverVersions } from "@t3tools/shared/semver";
+  peacockReleaseRepository,
+} from "@peacock/shared/cliRelease";
+import { compareSemverVersions } from "@peacock/shared/semver";
 import { msg } from "gt-react-native";
 import * as Schema from "effect/Schema";
 
@@ -67,10 +67,15 @@ async function fetchReleases(url: string, accept: string, signal: AbortSignal) {
 }
 
 export async function findEnvironmentUpdate(currentVersion: string, signal: AbortSignal) {
+  const repository = peacockReleaseRepository(process.env.EXPO_PUBLIC_PEACOCK_RELEASE_REPOSITORY);
+  if (!repository) {
+    throw new Error(m(msg("This build has no Peacock release repository configured.")));
+  }
+  const releasePage = `https://github.com/${repository}/releases`;
   const channel = cliReleaseChannelOf(currentVersion);
   // Public release pages avoid the anonymous API quota shared by devices on the same network.
   const response = await fetchReleases(
-    channel === "stable" ? `${CLI_RELEASES_PAGE_URL}/latest` : `${CLI_RELEASES_PAGE_URL}.atom`,
+    channel === "stable" ? `${releasePage}/latest` : `${releasePage}.atom`,
     channel === "stable" ? "application/json" : "application/atom+xml",
     signal,
   );
@@ -88,7 +93,7 @@ export async function findEnvironmentUpdate(currentVersion: string, signal: Abor
   // The feed only includes ten releases, so later nightlies can displace a published preview.
   for (let page = 1; version === undefined; page++) {
     const response = await fetchReleases(
-      cliReleaseIndexPageUrl(page),
+      cliReleaseIndexPageUrl(page, repository),
       "application/vnd.github+json",
       signal,
     );

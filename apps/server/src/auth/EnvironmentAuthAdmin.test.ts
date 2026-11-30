@@ -1,4 +1,4 @@
-import { AuthStandardClientScopes, type ManagedPolicyDocument } from "@t3tools/contracts";
+import { AuthStandardClientScopes, type ManagedPolicyDocument } from "@peacock/contracts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, expect, it } from "@effect/vitest";
@@ -102,19 +102,22 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))(
       }).pipe(Effect.provide(layerEnvironmentAuth())),
     );
 
-    it.effect("revokes only T3 Connect clients when the policy keeps remote clients", () =>
+    it.effect("revokes stored Connect sessions and links while preserving direct pairing", () =>
       Effect.gen(function* () {
         const sessions = yield* SessionStore.SessionStore;
+        const pairingLinks = yield* PairingGrantStore.PairingGrantStore;
         const phone = yield* sessions.issue({ subject: "one-time-token" });
         const connect = yield* sessions.issue({ subject: "cloud-connect" });
+        const directPairing = yield* pairingLinks.issueOneTimeToken({ subject: "one-time-token" });
+        const oldPairing = yield* pairingLinks.issueOneTimeToken({ subject: "cloud-connect" });
 
-        yield* EnvironmentAuth.make.pipe(
+        const environmentAuth = yield* EnvironmentAuth.make.pipe(
           Effect.provide(
             Layer.merge(
               ManagedPolicy.layerTest({
                 schemaVersion: 1,
                 organization: "Example Corp",
-                limits: { connect: false },
+                limits: { clients: ["local-browser", "remote"], connect: true },
               }),
               layerServerConfig(),
             ),
@@ -124,6 +127,25 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))(
         const remaining = (yield* sessions.listActive()).map((session) => session.sessionId);
         assert.include(remaining, phone.sessionId);
         assert.notInclude(remaining, connect.sessionId);
+        const remainingLinks = (yield* pairingLinks.listActive()).map((link) => link.id);
+        assert.include(remainingLinks, directPairing.id);
+        assert.notInclude(remainingLinks, oldPairing.id);
+        const oldExchange = yield* environmentAuth
+          .exchangeBootstrapCredentialForAccessToken(oldPairing.credential, undefined, {
+            deviceType: "unknown",
+          })
+          .pipe(Effect.flip);
+        assert.equal(oldExchange._tag, "ServerAuthInvalidCredentialError");
+        const newConnect = yield* environmentAuth
+          .issueConnectCredential({ proofKeyThumbprint: "device-key", requireApproval: false })
+          .pipe(Effect.flip);
+        assert.equal(newConnect._tag, "ServerAuthPairingLinkCreationError");
+        const directExchange = yield* environmentAuth.exchangeBootstrapCredentialForAccessToken(
+          directPairing.credential,
+          undefined,
+          { deviceType: "unknown" },
+        );
+        assert.equal(directExchange.token_type, "Bearer");
       }).pipe(Effect.provide(layerEnvironmentAuth())),
     );
 

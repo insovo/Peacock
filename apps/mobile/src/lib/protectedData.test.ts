@@ -46,15 +46,9 @@ vi.mock("../features/cloud/dpop", async () => ({
 }));
 vi.mock("../features/cloud/managedRelayLayer", async () => {
   const Layer = await import("effect/Layer");
-  return { layer: () => Layer.empty };
+  return { layerDpopSigner: Layer.empty };
 });
-vi.mock("../features/cloud/publicConfig", () => ({
-  resolveCloudPublicConfig: () => ({ relay: { url: null } }),
-}));
-vi.mock("../features/observability/tracing", async () => ({
-  layer: (await import("effect/Layer")).empty,
-}));
-vi.mock("@t3tools/client-runtime/rpc", async () => {
+vi.mock("@peacock/client-runtime/rpc", async () => {
   const Layer = await import("effect/Layer");
   return { layerRemoteHttpClient: () => Layer.empty };
 });

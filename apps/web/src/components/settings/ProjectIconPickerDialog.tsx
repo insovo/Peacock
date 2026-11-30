@@ -1,7 +1,8 @@
 import { deriveProjectIdentity } from "../../projectIdentity";
 import { ProjectMonogram } from "../ProjectMonogram";
-import type { ProjectIconColor, ProjectIconOverride } from "@t3tools/contracts";
+import type { ProjectIconColor, ProjectIconOverride } from "@peacock/contracts";
 import { T, useGT, useMessages } from "gt-react";
+import { BrainIcon } from "lucide-react";
 import { createElement, useState } from "react";
 import {
   filterProjectIconNames,
@@ -52,7 +53,7 @@ export function ProjectIconPickerDialog({
   readonly projectName: string;
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
-  readonly onSelect: (icon: ProjectIconOverride) => void;
+  readonly onSelect: (icon: ProjectIconOverride | null) => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -78,12 +79,12 @@ function ProjectIconPickerBody({
   readonly current: ProjectIconOverride | null;
   readonly projectName: string;
   readonly onClose: () => void;
-  readonly onSelect: (icon: ProjectIconOverride) => void;
+  readonly onSelect: (icon: ProjectIconOverride | null) => void;
 }) {
   const gt = useGT();
   const m = useMessages();
   const automatic = deriveProjectIdentity(projectName);
-  const [mode, setMode] = useState<ProjectIconOverride["kind"]>(current?.kind ?? "lucide");
+  const [mode, setMode] = useState<ProjectIconOverride["kind"] | "model">(current?.kind ?? "model");
   const [iconName, setIconName] = useState<string>(
     current?.kind === "lucide" ? current.name : DEFAULT_ICON,
   );
@@ -104,11 +105,13 @@ function ProjectIconPickerBody({
   const save = () => {
     if (mode === "monogram" && !validMonogram) return;
     onSelect(
-      mode === "monogram"
-        ? { kind: "monogram", text: monogram, color }
-        : mode === "lucide"
-          ? { kind: "lucide", name: iconName, color }
-          : { kind: "emoji", emoji },
+      mode === "model"
+        ? null
+        : mode === "monogram"
+          ? { kind: "monogram", text: monogram, color }
+          : mode === "lucide"
+            ? { kind: "lucide", name: iconName, color }
+            : { kind: "emoji", emoji },
     );
     onClose();
   };
@@ -120,7 +123,7 @@ function ProjectIconPickerBody({
           <T>Choose project icon</T>
         </DialogTitle>
         <DialogDescription>
-          <T>Choose an icon, emoji, or monogram.</T>
+          <T>Choose model icons, a symbol, an emoji, or a monogram.</T>
         </DialogDescription>
       </DialogHeader>
       <DialogPanel className="flex min-h-0 flex-col">
@@ -130,9 +133,16 @@ function ProjectIconPickerBody({
           value={[mode]}
           onValueChange={(next) => {
             const value = next[0];
-            if (value === "lucide" || value === "emoji" || value === "monogram") setMode(value);
+            if (
+              value === "model" ||
+              value === "lucide" ||
+              value === "emoji" ||
+              value === "monogram"
+            )
+              setMode(value);
           }}
         >
+          <Toggle value="model">{gt("Model icons")}</Toggle>
           <Toggle value="lucide">
             <T>Icons</T>
           </Toggle>
@@ -144,7 +154,7 @@ function ProjectIconPickerBody({
           </Toggle>
         </ToggleGroup>
 
-        {mode !== "emoji" ? (
+        {mode === "lucide" || mode === "monogram" ? (
           <div>
             <div className="mb-2 text-xs font-medium text-muted-foreground">
               <T>Color</T>
@@ -169,7 +179,12 @@ function ProjectIconPickerBody({
           </div>
         ) : null}
 
-        {mode === "lucide" ? (
+        {mode === "model" ? (
+          <div className="flex items-center gap-3 py-2 text-sm text-muted-foreground">
+            <BrainIcon aria-hidden className="size-6 shrink-0" />
+            <T>Threads show their starting model and add icons as you switch models.</T>
+          </div>
+        ) : mode === "lucide" ? (
           <>
             {/* Native search inputs clear on Escape even during IME composition. */}
             <Input

@@ -1,7 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { ProviderDriverKind } from "@t3tools/contracts";
-import * as ModelCatalog from "@t3tools/provider-core/server/ModelCatalog";
+import { ProviderDriverKind } from "@peacock/contracts";
+import * as ModelCatalog from "@peacock/provider-core/server/ModelCatalog";
+import * as HostProcess from "@peacock/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -263,6 +264,11 @@ const layerService = (input: {
     Layer.provideMerge(NodeServices.layer),
     Layer.provideMerge(ServerSettings.layerTest(input.settings ?? {})),
     Layer.provideMerge(layerHttpClient(input.response)),
+    Layer.provideMerge(
+      Layer.succeed(HostProcess.Environment, {
+        PEACOCK_MODEL_MANIFEST_URL: "https://peacock.example/model-manifest.json",
+      }),
+    ),
   );
 
 describe("ModelManifest service", () => {

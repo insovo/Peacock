@@ -4,10 +4,9 @@ import * as NodeCrypto from "node:crypto";
 
 import { vi } from "vite-plus/test";
 import { assert, describe, it } from "@effect/vitest";
-import { ManagedRelay } from "@t3tools/client-runtime/relay";
+import { ManagedRelay } from "@peacock/client-runtime/relay";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { FetchHttpClient } from "effect/http";
 
 import * as Dpop from "./dpop";
 import * as ManagedRelayLayer from "./managedRelayLayer";
@@ -57,12 +56,6 @@ describe("managed relay DPoP signer", () => {
 
       const thumbprint = yield* signer.thumbprint;
       assert.equal(yield* signer.thumbprint, thumbprint);
-    }).pipe(
-      Effect.provide(
-        ManagedRelayLayer.layer("https://relay.example.test").pipe(
-          Layer.provide(Layer.mergeAll(FetchHttpClient.layer, Dpop.layer)),
-        ),
-      ),
-    ),
+    }).pipe(Effect.provide(ManagedRelayLayer.layerDpopSigner.pipe(Layer.provide(Dpop.layer)))),
   );
 });

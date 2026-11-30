@@ -3,8 +3,8 @@ import {
   EnvironmentId,
   makeProviderSettingsSchema,
   SourceControlProviderKind,
-} from "@t3tools/contracts";
-import { UNKNOWN_SOURCE_CONTROL_CLIENT } from "@t3tools/client-runtime/source-control-clients";
+} from "@peacock/contracts";
+import { UNKNOWN_SOURCE_CONTROL_CLIENT } from "@peacock/client-runtime/source-control-clients";
 import * as Schema from "effect/Schema";
 import { decodeMsg } from "gt-react";
 
@@ -257,14 +257,11 @@ describe("searchSettings", () => {
 });
 
 describe("settings search targets", () => {
-  it("requires an environment for the resolved telemetry export destination", () => {
-    const result = searchSettings("OpenTelemetry export").find(
-      (item) => item.id === "telemetry-export",
-    )!;
-    const target = getSettingsSearchTargetScope(result.targetId ?? result.id)!;
-    expect(isSettingsSearchScopeAvailable(target.scope, "all")).toBe(false);
-    expect(isSettingsSearchScopeAvailable(target.scope, "project")).toBe(false);
-    expect(isSettingsSearchScopeAvailable(target.scope, "environment")).toBe(true);
+  it("omits the retired cloud and telemetry settings", () => {
+    const ids = SETTINGS_SEARCH_ITEMS.map(({ id }) => id);
+    expect(ids).not.toContain("telemetry-export");
+    expect(ids).not.toContain("t3-connect");
+    expect(ids).not.toContain("guest-links");
   });
 
   it("keeps environment-wide settings out of project scopes", () => {

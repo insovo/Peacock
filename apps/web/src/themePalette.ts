@@ -1,5 +1,5 @@
 import { pipe } from "effect/Function";
-import { THEME_CSS_MAX_LENGTH, type EnvironmentTheme } from "@t3tools/contracts";
+import { THEME_CSS_MAX_LENGTH, type EnvironmentTheme } from "@peacock/contracts";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -9,6 +9,7 @@ import "culori/css";
 import { converter, parse } from "culori/fn";
 import {
   BUILT_IN_THEMES,
+  COFFEE_CHARACTER_FLOW_THEME,
   EMBER_THEME,
   GROVE_THEME,
   IRIS_THEME,
@@ -23,7 +24,7 @@ import {
   type ThemeColors,
   type ThemeDefinition,
   type ThemeVariants,
-} from "@t3tools/shared/themePalettes";
+} from "@peacock/shared/themePalettes";
 import {
   CONTEXT_CHIP_ACCENTS,
   contextChipColorVariable,
@@ -35,6 +36,9 @@ import { appAtomRegistry, subscribeAtomChanges } from "./rpc/atomRegistry";
 import { applyThemeBackground } from "./themeBackground";
 import { applyThemeCss } from "./themeCss";
 import { themeServerEnvironmentThemesAtom } from "./state/server";
+import coffeeCharacterFlowStyles from "./themes/coffee-character-flow.css?raw";
+import coffeeCharacterTexture from "./themes/coffee-character-flow.png?inline";
+import coffeeActivityLabels from "./themes/coffee-activity-labels.woff2?inline";
 
 export { EMBER_THEME, GROVE_THEME, IRIS_THEME, OCEAN_THEME, T3_CHAT_THEME, THEME_COLOR_ROLES };
 export type { ThemeAppearance, ThemeColorRole, ThemeColors, ThemeDefinition, ThemeVariants };
@@ -45,11 +49,11 @@ const OCEAN_THEME_ID = "ocean" as const;
 const EMBER_THEME_ID = "ember" as const;
 const IRIS_THEME_ID = "iris" as const;
 export const THEME_FILE_VERSION = 1 as const;
-export const CUSTOM_THEMES_STORAGE_KEY = "t3code:themes:v1";
-export const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "t3code:theme-follow-system";
-export const THEME_APPEARANCE_MODE_STORAGE_KEY = "t3code:theme-appearance-mode";
-export const THEME_HALVES_STORAGE_KEY = "t3code:theme-halves:v1";
-export const ENVIRONMENT_THEMES_STORAGE_KEY = "t3code:environment-themes:v1";
+export const CUSTOM_THEMES_STORAGE_KEY = "peacock:themes:v1";
+export const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "peacock:theme-follow-system";
+export const THEME_APPEARANCE_MODE_STORAGE_KEY = "peacock:theme-appearance-mode";
+export const THEME_HALVES_STORAGE_KEY = "peacock:theme-halves:v1";
+export const ENVIRONMENT_THEMES_STORAGE_KEY = "peacock:environment-themes:v1";
 
 const LEGACY_T3_CHAT_DARK_THEME_ID = "t3-chat-dark";
 
@@ -1226,7 +1230,52 @@ export function updateThemeColorFamily(
   }
 }
 
-const BUILT_IN_THEME_DEFINITIONS: ReadonlyArray<ThemeDefinition> = BUILT_IN_THEMES;
+const coffeeCharacterFlowColors: ThemeColors = {
+  ...createVividThemeColors("dark", "#0f1117", "#00c7ff"),
+  canvas: "#0f1117",
+  chrome: "#0f1117",
+  toolbar: "#11151f",
+  surface: "#141923",
+  surfaceRaised: "#1a2230",
+  surfaceOverlay: "#1b2432",
+  text: "#eaf2ff",
+  textMuted: "#a1b0c8",
+  border: "#2a3649",
+  input: "#19212d",
+  focus: "#64d2ff",
+  accent: "#00c7ff",
+  accentForeground: "#0f1117",
+  messageSurface: "#1a2737",
+  messageForeground: "#eaf2ff",
+  codeBackground: "#111822",
+  codeForeground: "#dbeafa",
+  sidebar: "#111620",
+  sidebarForeground: "#eaf2ff",
+  sidebarMutedForeground: "#a1b0c8",
+  sidebarRowHover: "#1a2230",
+  sidebarRowActive: "#202c3d",
+  sidebarRowSelected: "#23364b",
+  sidebarBorder: "#293447",
+  terminalBackground: "#0f1117",
+  terminalForeground: "#eaf2ff",
+  terminalCursor: "#00c7ff",
+  terminalSelection: "#27415d",
+  terminalScrollbar: "#344358",
+  terminalScrollbarHover: "#506882",
+};
+
+const coffeeCharacterFlowTheme: ThemeDefinition = {
+  ...COFFEE_CHARACTER_FLOW_THEME,
+  colors: coffeeCharacterFlowColors,
+  css: coffeeCharacterFlowStyles
+    .replace('url("coffee-character-flow.png")', `url("${coffeeCharacterTexture}")`)
+    .replace('url("coffee-activity-labels.woff2")', `url("${coffeeActivityLabels}")`),
+};
+
+export const BUILT_IN_THEME_DEFINITIONS: ReadonlyArray<ThemeDefinition> = [
+  ...BUILT_IN_THEMES,
+  coffeeCharacterFlowTheme,
+];
 
 export function getThemeDefinition(theme: ThemePreference): ThemeDefinition | null {
   const themeId = themeIdFromPreference(theme);

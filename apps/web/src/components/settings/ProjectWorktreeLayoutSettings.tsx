@@ -1,10 +1,10 @@
-import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { managedCapabilityDenial } from "@peacock/client-runtime/contract-labels";
+import { squashAtomCommandFailure } from "@peacock/client-runtime/state/runtime";
 import {
   AuthTerminalOperateScope,
   type WorktreeLayoutCommand,
   type WorktreeLayoutCommandKind,
-} from "@t3tools/contracts";
+} from "@peacock/contracts";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { useState } from "react";
 
