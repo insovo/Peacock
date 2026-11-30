@@ -76,7 +76,8 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
   const [tunnelLimit, setTunnelLimit] = useState<number | null>(null);
 
   const reportUpdateFailure = (cause: unknown, reason?: string) => {
-    const message = thrownErrorMessage(cause, m) ?? m(msg("Could not update Peacock Connect access."));
+    const message =
+      thrownErrorMessage(cause, m) ?? m(msg("Could not update Peacock Connect access."));
     const traceId = findErrorTraceId(cause);
     console.error("[t3-connect] Could not update Peacock Connect", { message, traceId, cause });
     setOperationError(
@@ -170,7 +171,11 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
           reportUpdateFailure(
             cause,
             relayKeptLink
-              ? m(msg("Disconnected here, but Peacock Connect still lists it. Remove it in Account."))
+              ? m(
+                  msg(
+                    "Disconnected here, but Peacock Connect still lists it. Remove it in Account.",
+                  ),
+                )
               : undefined,
           );
         }

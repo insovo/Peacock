@@ -107,8 +107,8 @@ function EmptyMobileClients() {
         </EmptyTitle>
         <EmptyDescription>
           <T>
-            Install Peacock on your phone and sign in to Peacock Connect to get push notifications and
-            Live Activities.
+            Install Peacock on your phone and sign in to Peacock Connect to get push notifications
+            and Live Activities.
           </T>
         </EmptyDescription>
       </EmptyHeader>

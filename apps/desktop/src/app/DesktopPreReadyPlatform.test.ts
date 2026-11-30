@@ -171,10 +171,7 @@ describe("DesktopPreReadyPlatform", () => {
         assert.include(identity.desktopEntry ?? "", "Exec=/Applications/current.AppImage %U");
         assert.include(identity.desktopEntry ?? "", "Name=Peacock (Beta)");
         assert.include(identity.desktopEntry ?? "", "MimeType=x-scheme-handler/peacock;");
-        assert.include(
-          identity.desktopEntry ?? "",
-          "Icon=/xdg/icons/com.peacock.app.desktop.png",
-        );
+        assert.include(identity.desktopEntry ?? "", "Icon=/xdg/icons/com.peacock.app.desktop.png");
         assert.equal(
           copyFileSyncMock.mock.calls.length,
           0,
@@ -239,7 +236,7 @@ describe("DesktopPreReadyPlatform", () => {
               DesktopConfig.layerTest({
                 XDG_DATA_HOME: "/xdg",
                 APPIMAGE: "/Applications/current.AppImage",
-                PEACOCK_DESKTOP_LAUNCHER_PATH: " /opt/Peacock/t3code ",
+                PEACOCK_DESKTOP_LAUNCHER_PATH: " /opt/Peacock App/peacock ",
               }),
             ),
           ),
@@ -247,7 +244,7 @@ describe("DesktopPreReadyPlatform", () => {
         const entry = writeFileSyncMock.mock.calls.find(
           ([path]) => path === "/xdg/applications/com.peacock.app.desktop",
         )?.[1];
-        assert.include(entry, 'Exec="/opt/Peacock/t3code" %U');
+        assert.include(entry, 'Exec="/opt/Peacock App/peacock" %U');
       }),
     ).pipe(Effect.ensuring(Effect.sync(() => vi.unstubAllEnvs())));
   });

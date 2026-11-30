@@ -98,7 +98,7 @@ describe("peacock theme", () => {
   it.effect("sets the theme of a dev server running in the default home", () =>
     Effect.gen(function* () {
       const home = makeBaseDir();
-      const devStateDir = NodePath.join(home, ".t3", "dev");
+      const devStateDir = NodePath.join(home, ".peacock", "dev");
       NodeFS.mkdirSync(devStateDir, { recursive: true });
       NodeFS.writeFileSync(
         NodePath.join(devStateDir, "server-runtime.json"),
@@ -112,20 +112,17 @@ describe("peacock theme", () => {
         })}\n`,
       );
 
-      const result = yield* runCli(["theme", "set", "ocean"]).pipe(
+      yield* runCli(["theme", "set", "ocean"]).pipe(
         Effect.provideService(HostProcess.HomeDirectory, home),
         Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }))),
-        Effect.result,
       );
 
       assert.equal(
-        NodeFS.existsSync(NodePath.join(home, ".t3", "userdata", "settings.json")),
+        NodeFS.existsSync(NodePath.join(home, ".peacock", "userdata", "settings.json")),
         false,
       );
-      if (result._tag === "Success") {
-        const devSettings = NodePath.join(devStateDir, "settings.json");
-        assert.equal(JSON.parse(NodeFS.readFileSync(devSettings, "utf8")).defaultTheme, "ocean");
-      }
+      const devSettings = NodePath.join(devStateDir, "settings.json");
+      assert.equal(JSON.parse(NodeFS.readFileSync(devSettings, "utf8")).defaultTheme, "ocean");
     }),
   );
 

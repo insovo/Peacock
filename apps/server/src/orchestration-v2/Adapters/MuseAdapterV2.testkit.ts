@@ -210,7 +210,49 @@ class MuseReplayController {
   private readonly transcript: MuseReplayTranscript;
 
   constructor(transcript: MuseReplayTranscript) {
-    this.transcript = transcript;
+    this.transcript = {
+      ...transcript,
+      entries: transcript.entries.map((entry) => {
+        if (
+          entry.type !== "expect_outbound" ||
+          !isRecord(entry.frame) ||
+          !isRecord(entry.frame.params)
+        )
+          return entry;
+        const params = { ...entry.frame.params };
+        // Keep historical recordings usable without rewriting user text or protocol fields.
+        if (
+          entry.frame.method === "initialize" &&
+          isRecord(params.clientInfo) &&
+          params.clientInfo.title === "T3 Code"
+        ) {
+          params.clientInfo = { ...params.clientInfo, title: "Peacock" };
+        }
+        if (entry.frame.method === "turn/start" && Array.isArray(params.input)) {
+          const notes = params.input[0];
+          if (
+            isRecord(notes) &&
+            notes.type === "text" &&
+            typeof notes.text === "string" &&
+            notes.text.startsWith("<runtime_info>")
+          ) {
+            params.input = [
+              {
+                ...notes,
+                text: notes.text.replace(/^<runtime_info>.*?<\/runtime_info>/s, (info) =>
+                  info.replaceAll("T3 Code", "Peacock"),
+                ),
+              },
+              ...params.input.slice(1),
+            ];
+          }
+        }
+        return {
+          ...entry,
+          frame: { ...entry.frame, params },
+        };
+      }),
+    };
   }
 
   spawn(args: ReadonlyArray<string>): MuseReplayHost {

@@ -12,6 +12,12 @@ describe("resolveT3McpToolPresentation", () => {
     for (const tool of T3_MCP_TOOL_NAMES) {
       const presentation = resolveT3McpToolPresentation(tool);
       for (const prefix of [
+        "mcp__peacock__",
+        "mcp__peacock_direct__",
+        "peacock-direct.",
+        "peacock/",
+        "mcp_peacock_",
+        "Peacock · ",
         "mcp__t3-code__",
         "mcp__t3_code__",
         "mcp__t3code__",
@@ -38,6 +44,10 @@ describe("resolveT3McpToolPresentation", () => {
       resolveT3McpToolPresentation("t3-code-thread_opencode2-adapter_delegate_task")?.displayName,
     ).toBe("Delegate a child task");
     expect(resolveT3McpToolPresentation("t3-code-thread_opencode2-adapter_not_a_tool")).toBeNull();
+    expect(
+      resolveT3McpToolPresentation("peacock-thread_opencode2-adapter_delegate_task")?.displayName,
+    ).toBe("Delegate a child task");
+    expect(resolveT3McpToolPresentation("peacock-thread_opencode2-adapter_not_a_tool")).toBeNull();
   });
 });
 

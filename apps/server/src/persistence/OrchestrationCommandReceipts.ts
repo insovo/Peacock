@@ -48,7 +48,9 @@ export class OrchestrationCommandReceiptRepository extends Context.Service<
       OrchestrationCommandReceiptRepositoryError
     >;
   }
->()("@peacock/server/persistence/OrchestrationCommandReceipts/OrchestrationCommandReceiptRepository") {}
+>()(
+  "@peacock/server/persistence/OrchestrationCommandReceipts/OrchestrationCommandReceiptRepository",
+) {}
 
 const makeOrchestrationCommandReceiptRepository = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;

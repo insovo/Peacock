@@ -2571,7 +2571,10 @@ it.effect(
           yield* agents.started(runId, "land/0");
           const { steps } = yield* workflows.get(runId);
           const { answeredAt, ...answer } = mergeAnswer(steps);
-          assert.deepStrictEqual(answer, { choice: "Merge", answeredBy: "peacock workflow signal" });
+          assert.deepStrictEqual(answer, {
+            choice: "Merge",
+            answeredBy: "peacock workflow signal",
+          });
           assert.notEqual(answeredAt, claimed.answeredAt);
         }),
       );

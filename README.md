@@ -9,7 +9,10 @@ Peacock runs coding agents on your machine and gives them one interface for desk
 ## Install
 
 Download desktop installers from [GitHub Releases](https://github.com/insovo/Peacock/releases).
-The first stable release will also provide the standalone CLI installers:
+The macOS and Windows installers are unsigned, and macOS builds are not notarized.
+Your operating system may require explicit approval before opening Peacock.
+
+Install the standalone CLI:
 
 ```sh
 curl -fsSL https://github.com/insovo/Peacock/releases/latest/download/install.sh | sh

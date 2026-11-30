@@ -187,10 +187,14 @@ function normalizeReplayFrame(value: unknown): unknown {
   ) {
     const params = normalized.params as Record<string, unknown>;
     if (typeof params.clientInfo === "object" && params.clientInfo !== null) {
+      const clientInfo = params.clientInfo as Record<string, unknown>;
       normalized.params = {
         ...params,
         clientInfo: {
-          ...(params.clientInfo as Record<string, unknown>),
+          ...clientInfo,
+          // Historical recordings predate the client rename.
+          name: clientInfo.name === "T3 Code" ? "Peacock" : clientInfo.name,
+          title: clientInfo.title === "T3 Code" ? "Peacock" : clientInfo.title,
           version: "<ignored>",
         },
       };

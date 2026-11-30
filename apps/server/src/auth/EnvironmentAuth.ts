@@ -1272,7 +1272,9 @@ export const make = Effect.gen(function* () {
 
   const issueConnectCredential: EnvironmentAuth["Service"]["issueConnectCredential"] = () =>
     Effect.fail(
-      new ServerAuthPairingLinkCreationError({ cause: new Error("Peacock Connect has been removed.") }),
+      new ServerAuthPairingLinkCreationError({
+        cause: new Error("Peacock Connect has been removed."),
+      }),
     );
 
   const approveConnectDevice: EnvironmentAuth["Service"]["approveConnectDevice"] = (

@@ -4,7 +4,9 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
 export const layer = HttpApiBuilder.group(EnvironmentHttpApi, "connect", (handlers) => {
   const unavailable = () =>
-    Effect.fail(new EnvironmentHttpForbiddenError({ message: "Peacock Connect has been removed." }));
+    Effect.fail(
+      new EnvironmentHttpForbiddenError({ message: "Peacock Connect has been removed." }),
+    );
   return handlers
     .handleRaw("linkProof", unavailable)
     .handleRaw("relayConfig", unavailable)

@@ -55,7 +55,10 @@ export const config: VercelConfig = {
       ? [
           {
             src: "/(.*)",
-            has: [matchers.host(ROUTER_HOST), matchers.cookie(HOSTED_WEB_CHANNEL_COOKIE, "nightly")],
+            has: [
+              matchers.host(ROUTER_HOST),
+              matchers.cookie(HOSTED_WEB_CHANNEL_COOKIE, "nightly"),
+            ],
             dest: `${NIGHTLY_ORIGIN}/$1`,
           },
           {
