@@ -6,7 +6,7 @@ import {
 import {
   DEFAULT_SERVER_SETTINGS,
   type ScopedProjectRef,
-  type T3ProjectFile,
+  type PeacockProjectFile,
   type ThreadId,
 } from "@peacock/contracts";
 import { type AnyRouter, useRouter } from "@tanstack/react-router";
@@ -45,7 +45,7 @@ import {
   threadHasStarted,
 } from "../lib/chatThreadActions";
 import type { EnvironmentProject } from "@peacock/client-runtime/state/shell";
-import { peekT3ProjectFile, readT3ProjectFile } from "../lib/t3ProjectFileDefaults";
+import { peekPeacockProjectFile, readPeacockProjectFile } from "../lib/peacockProjectFileDefaults";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentSummaries } from "../state/presentation";
 import { environmentServerConfigsAtom } from "../state/server";
@@ -72,7 +72,7 @@ export function readLastUsedProjectKey(): string | null {
   }
 }
 
-// Drafts that opened before their project's t3.json was read. A send waits for the file's
+// Drafts that opened before their project's peacock.json was read. A send waits for the file's
 // workspace default unless the user has already chosen a workspace.
 interface ProvisionalWorkspace {
   readonly envMode: DraftThreadEnvMode;
@@ -234,7 +234,7 @@ export function createNewThreadHandler(router: AnyRouter) {
           currentRouteTarget?.kind === "draft" ? currentRouteTarget.draftId : null,
         destinationDraftId,
       });
-    const envModeFor = (projectFile: T3ProjectFile | null): DraftThreadEnvMode =>
+    const envModeFor = (projectFile: PeacockProjectFile | null): DraftThreadEnvMode =>
       resolveNewThreadEnvMode({
         projectSettings: resolveProjectSettings(
           targetServerSettings,
@@ -260,7 +260,7 @@ export function createNewThreadHandler(router: AnyRouter) {
         envMode,
         newWorktreesStartFromOrigin: projectSettings.settings.newWorktreesStartFromOrigin,
       });
-    // The draft opens without waiting on t3.json: a cold read takes seconds on a loaded host.
+    // The draft opens without waiting on peacock.json: a cold read takes seconds on a loaded host.
     // Its workspace default lands afterwards unless the user picked a workspace or sent first.
     const resolveDefaultEnvMode = () => {
       // Environment queries wait for a connection, so an offline machine's file is never read.
@@ -271,8 +271,11 @@ export function createNewThreadHandler(router: AnyRouter) {
           .get(environmentSummaries.connectedEnvironmentIdsAtom)
           .includes(project.environmentId);
       if (!consultProjectFile) return { envMode: envModeFor(null), applyProjectFile: () => {} };
-      const projectFileRead = readT3ProjectFile(project.environmentId, project.workspaceRoot);
-      const cachedProjectFile = peekT3ProjectFile(project.environmentId, project.workspaceRoot);
+      const projectFileRead = readPeacockProjectFile(project.environmentId, project.workspaceRoot);
+      const cachedProjectFile = peekPeacockProjectFile(
+        project.environmentId,
+        project.workspaceRoot,
+      );
       if (cachedProjectFile !== undefined) {
         return { envMode: envModeFor(cachedProjectFile), applyProjectFile: () => {} };
       }

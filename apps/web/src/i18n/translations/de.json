@@ -670,8 +670,6 @@
   "895b2a7c27853471": "Zeitüberschreitung beim Abrufen des Sitzungstokens für Peacock Connect.",
   "5148a9b1acf058bd": "Das Sitzungstoken für Peacock Connect ist nicht verfügbar.",
   "48b46aaf7df2f5a4": "Melde dich bei Peacock Connect an, bevor du eine Umgebung abmeldest.",
-  "f8707bfe7d79adfc": "Sign in to Peacock Connect before linking a tunnel plan.",
-  "c34ea694ac4c2d67": "Sign in to Peacock Connect before unlinking a tunnel plan.",
   "65f5b34b9331c0e0": "Melde dich bei Peacock Connect an, bevor du Relay-Daten lädst.",
   "ef89679cba54c572": "T3-Connect-Daten konnten nicht geladen werden.",
   "815d11d0059f89b0": "Diese Verbindung erfordert {scope}.",
@@ -2284,7 +2282,7 @@
   "a1190e56375f2032": "{action} ({shortcut})",
   "f16b6d8ef68bab61": "{name} konnte nicht importiert werden.",
   "924d4b8e011c9127": "Aktion konnte nicht importiert werden.",
-  "0421f870f82997bc": "Importieren",
+  "206a94f4854bad93": "Importieren",
   "06690d4ce0d19c30": "{name} bearbeiten",
   "ecb748ae62a9a0b8": "Projektskript hinzufügen",
   "56cbda4e9747cfb0": "Aktion hinzufügen",
@@ -2667,7 +2665,7 @@
   "49eda70cfd56e621": "Läuft, wenn ein Worktree-Thread startet und wenn sein Ordner wiederhergestellt wird",
   "188ccaa1199f5611": "Läuft, wenn der Worktree eines Threads entfernt wird",
   "7e8476e7306acabe": "Darf dieses Projekt seine Worktree-Befehle ausführen?",
-  "8e11914556fd8b13": [
+  "9bed139b4c93112f": [
     {
       "i": 1,
       "k": "_gt_value_1",
@@ -2677,7 +2675,7 @@
     {
       "t": "code",
       "i": 2,
-      "c": "t3.json"
+      "c": "peacock.json"
     },
     " ein. Sie laufen auf dem Rechner dieser Umgebung mit deinen Berechtigungen, außerhalb jeder Agenten-Sandbox. Du wirst erneut gefragt, sobald sich ihr Text ändert."
   ],
@@ -3183,10 +3181,7 @@
     {
       "t": "span",
       "i": 2,
-      "c": [
-        " ",
-        "auf dem Computer, der diese Seite geöffnet hat"
-      ]
+      "c": [" ", "auf dem Computer, der diese Seite geöffnet hat"]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3198,10 +3193,7 @@
     {
       "t": "span",
       "i": 2,
-      "c": [
-        " ",
-        "· wer es ausführt, erhält diesen Zugriff"
-      ]
+      "c": [" ", "· wer es ausführt, erhält diesen Zugriff"]
     }
   ],
   "c54cc9c75db9dc58": "Genehmige nur eine Anmeldung, die du gerade selbst gestartet hast.",
@@ -8971,10 +8963,10 @@
   "74a80f881d59c64d": "Befehle, die im Checkout dieses Projekts oder seinem Worktree laufen, mit optionalen Tastenkürzeln.",
   "b021ef2874c6c24b": "Unterschiedliche Aktionen in den Checkouts",
   "1e0bbb3a6c4afd6c": "Grenze die Auswahl oben auf einen Checkout ein, um dessen Liste zu bearbeiten. Eine hier hinzugefügte Aktion wird jedem ausgewählten Checkout hinzugefügt.",
-  "8fadca1175fbcbd8": "t3.json ist ungültig",
-  "917d2359f549794c": "In diesem Checkout gibt es eine t3.json, die sich nicht parsen lässt, daher werden alle darin deklarierten Aktionen und Symbole ignoriert. Prüfe die JSON-Syntax und die Symbolwerte.",
+  "cd11f75e3934212f": "peacock.json ist ungültig",
+  "15c65ae590d6b01b": "In diesem Checkout gibt es eine peacock.json, die sich nicht parsen lässt, daher werden alle darin deklarierten Aktionen und Symbole ignoriert. Prüfe die JSON-Syntax und die Symbolwerte.",
   "df4cf566c6d08a4b": "Skripte importieren",
-  "2aaeffe4fe3d29d7": "Aus t3.json importieren",
+  "00586c4d0efb31e5": "Aus peacock.json importieren",
   "84f1752d64c3152e": "Von diesem Checkout deklarierte Aktionen hinzufügen, ohne sie vorher zu bearbeiten.",
   "3b893da0373ab50e": "Aktion hinzufügen",
   "5afea423d829496e": "Dieser Anbieter ist in dieser Umgebung nicht verfügbar.",
@@ -8991,7 +8983,7 @@
   "2f65da0a2375c66a": "Automatisch (gemischt)",
   "369304844a14a649": "Keine Anbieter verfügbar",
   "846ba52561c0e6bb": "Wo neue Threads in diesem Projekt starten.",
-  "af64dbd4bfce12aa": "Wo neue Threads starten. Projekte und ihre t3.json können das überschreiben.",
+  "4b7f86cec222489a": "Wo neue Threads starten. Projekte und ihre peacock.json können das überschreiben.",
   "8ab693ae67cd5e86": "Standard-Arbeitsbereich auf Standard zurücksetzen",
   "d1d1342ccb83a14b": "Standard-Arbeitsbereich",
   "a22721e847136f21": "Nicht verfügbar",
@@ -9022,7 +9014,7 @@
   "9290d5de050e5302": "Standard-Merge-Methode für Pull Requests",
   "3619911bbdb05fc1": "Zuletzt ausgewählt",
   "87717de46afcdaed": "Wie neue Worktrees in diesem Projekt Git-Submodule befüllen.",
-  "3212b4d0725a27c7": "Wie neue Worktrees Git-Submodule befüllen. Projekte und ihre t3.json können das überschreiben.",
+  "ab044055f1572c8d": "Wie neue Worktrees Git-Submodule befüllen. Projekte und ihre peacock.json können das überschreiben.",
   "74a80f6d7962be21": "Worktree-Submodule auf Standard zurücksetzen",
   "1c97d5a78ca1fdb6": "Worktree-Submodule",
   "2c2b437431e4cd1d": "Keine Anbieter verfügbar",
@@ -9127,12 +9119,12 @@
   "a0c772d32a233da6": "Die Genehmigung konnte nicht widerrufen werden",
   "5ccd5614c65f8d1f": "Genehmigung des Befehls {kind} widerrufen",
   "80c3794a5fa12f3a": "Befehl {kind} genehmigen",
-  "f206891e124c77b0": [
+  "f1c22125fc1f1e26": [
     "Die ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3.json"
+      "c": "peacock.json"
     },
     " dieses Projekts richtet Worktree-Threads mit eigenen Befehlen ein. Sie laufen auf dem Rechner dieser Umgebung mit deinen Berechtigungen und nur so, wie sie hier genehmigt wurden: Ändert sich der Text eines Befehls, muss er erneut genehmigt werden."
   ],
@@ -11624,7 +11616,7 @@
   "dfd5b72fe7308d9e": "Auf diesem Gerät gespeichert. Wähle „Alle Projekte“, um sie zu ändern.",
   "091be13f50490708": "Unterschiedlich in den ausgewählten Umgebungen",
   "06e9973f7537ed51": "Für dieses Projekt überschrieben",
-  "b1d09e365249f87b": "Aus der t3.json des Repositorys übernommen",
+  "4c026d5001f6a9e9": "Aus der peacock.json des Repositorys übernommen",
   "539b097411fd1307": "Von der Umgebung übernommen",
   "6340f81c024cfe12": "Von {environment} übernommen",
   "49a60879f4348f46": "In der Umgebung festgelegt",
@@ -11748,7 +11740,7 @@
   "00469926c7027e2d": "ausgewogen leistung akku sparen erweitert git fetch anbieter zustand aktualisieren host energie überwachen inaktiv richtlinie",
   "54e33e572cc71746": "standard arbeitsbereich modus entwurf lokal worktree",
   "b2ece956b72c4a48": "Submodule",
-  "579153f275a1636f": "git submodule init rekursiv oberste ebene keine worktree t3.json",
+  "ddb60611b8417ff0": "git submodule init rekursiv oberste ebene keine worktree peacock.json",
   "88553740587a9beb": "Vom Remote starten",
   "4a172e139167badc": "neue worktrees starten remote origin neuester gefetchter branch lokal",
   "30aac12099fcaf53": "„Projekt hinzufügen“ startet in",
@@ -11819,7 +11811,7 @@
   "4c241258fdc87942": "pull request pr geführtes review leitfaden tour beta experimentell",
   "39e4c844a9d56a1d": "pull request pr geführtes review leitfaden kurzfassung maintainer",
   "f27f2e85e05f664c": "pull request pr geführtes review leitfaden vorlieben geschmack prompt eigener",
-  "01cff0c3cb858073": "befehle skripte setup ausführen dev-server checkout worktree t3.json import",
+  "8bf089f2f2500549": "befehle skripte setup ausführen dev-server checkout worktree peacock.json import",
   "756e41fd7e0b044c": "verfolgte ordner multi repo arbeitsbereich code-workspace neu scannen ordner hinzufügen",
   "c349ea1db3f9e9f1": "Umgebungssymbol",
   "18bd7981d6c50994": "rechner symbol seitenleiste mac mini studio laptop desktop server cloud vm",

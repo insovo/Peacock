@@ -554,6 +554,19 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     ),
   );
 
+  it.effect("uses the explicit mock updater instead of the default GitHub feed", () =>
+    createBuildConfig("linux", "AppImage", "0.1.11", false, true, 4321, undefined).pipe(
+      Effect.tap((config) =>
+        Effect.sync(() =>
+          assert.deepStrictEqual(config.publish, [
+            { provider: "generic", url: "http://localhost:4321" },
+          ]),
+        ),
+      ),
+      Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }))),
+    ),
+  );
+
   it.effect("omits the upstream update feed from Peacock builds", () =>
     createBuildConfig("linux", "AppImage", "0.1.11", false, false, undefined, undefined).pipe(
       Effect.tap((config) => Effect.sync(() => assert.isNull(config.publish))),

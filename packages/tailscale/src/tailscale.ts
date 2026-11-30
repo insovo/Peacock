@@ -767,10 +767,14 @@ export const probeTailscaleHttpsEndpoint = Effect.fn("tailscale.probeTailscaleHt
   }) {
     const client = yield* HttpClient.HttpClient;
     const descriptor = yield* Effect.gen(function* () {
-      const url = new URL("/.well-known/t3/environment", input.baseUrl);
-      const response = yield* client
-        .execute(HttpClientRequest.get(url.toString()))
-        .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
+      const url = new URL("/.well-known/peacock/environment", input.baseUrl);
+      const response = yield* client.execute(HttpClientRequest.get(url.toString())).pipe(
+        Effect.filterOrElse(
+          (response) => response.status !== 404,
+          () => client.get(new URL("/.well-known/t3/environment", input.baseUrl)),
+        ),
+        Effect.flatMap(HttpClientResponse.filterStatusOk),
+      );
       // Another app or another Peacock server can hold the Serve port; only our own descriptor counts.
       return yield* HttpClientResponse.schemaBodyJson(ExecutionEnvironmentDescriptor)(response);
     }).pipe(Effect.timeoutOption(input.timeout ?? TAILSCALE_PROBE_TIMEOUT));

@@ -1,3 +1,4 @@
+import * as PeacockProjectFileLoader from "../project/PeacockProjectFileLoader.ts";
 import {
   PROJECT_TRACKED_FOLDERS_MAX,
   type ProjectId,
@@ -14,8 +15,7 @@ import { expandHomePath } from "@peacock/provider-core/server/pathExpansion";
 import { splitsSurrogatePair } from "@peacock/shared/assistantCitations";
 import * as HostProcess from "@peacock/shared/HostProcess";
 import { fromLenientJson } from "@peacock/shared/schemaJson";
-import { T3_PROJECT_FILE_NAME } from "@peacock/contracts";
-import { parseT3ProjectFile } from "@peacock/shared/t3ProjectFile";
+import { parsePeacockProjectFile } from "@peacock/shared/peacockProjectFile";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -274,21 +274,18 @@ const scanFolders = Effect.fn("WorkspaceFolders.scan")(function* (
 
 /**
  * The repositories inside a project folder, read from disk: the ones a scan finds there, less
- * those the project's `t3.json` leaves out. A folder outside it is never found this way, since
+ * those the project's `peacock.json` leaves out. A folder outside it is never found this way, since
  * tracking one grants agents a place they could not reach before.
  */
 export const discoverFolders = Effect.fn("WorkspaceFolders.discover")(function* (
   workspaceRoot: string,
 ): Effect.fn.Return<ReadonlyArray<ProjectTrackedFolder>, never, FileSystem.FileSystem | Path.Path> {
-  const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const { realPath, ownsHistory } = yield* folderProbes;
   const root = path.resolve(expandHomePath(workspaceRoot.trim(), yield* HostProcess.HomeDirectory));
   const ignored = (
-    parseT3ProjectFile(
-      yield* fileSystem
-        .readFileString(path.join(root, T3_PROJECT_FILE_NAME))
-        .pipe(Effect.orElseSucceed(() => "")),
+    parsePeacockProjectFile(
+      yield* PeacockProjectFileLoader.read(root).pipe(Effect.orElseSucceed(() => "")),
     )?.ignoreRepositories ?? []
   ).map((entry) => path.resolve(root, entry));
   // Everything the scan could find would be dropped, so skip the walk.

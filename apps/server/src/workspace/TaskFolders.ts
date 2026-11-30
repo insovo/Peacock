@@ -1,3 +1,4 @@
+import * as PeacockProjectFileLoader from "../project/PeacockProjectFileLoader.ts";
 import {
   GitCommandError,
   isRuntimeModeAbove,
@@ -18,14 +19,14 @@ import {
   type VcsCreateWorktreeResult,
   type WorkspaceLayoutCommandsResult,
   type WorktreeLayoutCommandKind,
-  T3_PROJECT_FILE_NAME,
+  PEACOCK_PROJECT_FILE_NAME,
 } from "@peacock/contracts";
 import { resolveProjectSettings } from "@peacock/shared/projectSettings";
 import { flattenTemporaryWorktreeBranchName, isTemporaryWorktreeBranch } from "@peacock/shared/git";
 import * as HostProcess from "@peacock/shared/HostProcess";
 import { windowsSystem32Path } from "@peacock/shared/windowsSystem";
 import * as KeyedLock from "@peacock/shared/KeyedLock";
-import { parseT3ProjectFile } from "@peacock/shared/t3ProjectFile";
+import { parsePeacockProjectFile } from "@peacock/shared/peacockProjectFile";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
@@ -203,7 +204,7 @@ export class TaskFolders extends Context.Service<
       readonly branch: string;
       readonly recreate: (checkout: TaskFolderCheckout) => Effect.Effect<void, E>;
     }) => Effect.Effect<void, TaskFolderError | E>;
-    /** The project's layout commands as its `t3.json` holds them now, and whether each is approved. */
+    /** The project's layout commands as its `peacock.json` holds them now, and whether each is approved. */
     readonly layoutCommands: (
       projectId: ProjectId,
     ) => Effect.Effect<WorkspaceLayoutCommandsResult, TaskFolderError>;
@@ -268,7 +269,7 @@ interface ClearedLayoutCommand {
 }
 
 const layoutRefusedDetail = (refusal: string) =>
-  `This project lays out its worktrees with its own command (worktreeLayout in ${T3_PROJECT_FILE_NAME}), ${refusal}`;
+  `This project lays out its worktrees with its own command (worktreeLayout in ${PEACOCK_PROJECT_FILE_NAME}), ${refusal}`;
 
 const failureDetail = (cause: unknown) =>
   typeof cause === "object" &&
@@ -380,10 +381,11 @@ const make = Effect.gen(function* () {
     (cause: unknown): TaskFolderError =>
       new TaskFolderError({ operation, detail: `${prefix}: ${failureDetail(cause)}`, cause });
 
-  // A project that lays its own thread folder out says so in its `t3.json`.
+  // A project that lays its own thread folder out says so in its `peacock.json`.
   const projectFile = (projectRoot: string) =>
-    fileSystem.readFileString(path.join(projectRoot, T3_PROJECT_FILE_NAME)).pipe(
-      Effect.map(parseT3ProjectFile),
+    PeacockProjectFileLoader.read(projectRoot).pipe(
+      Effect.provideService(FileSystem.FileSystem, fileSystem),
+      Effect.map(parsePeacockProjectFile),
       Effect.orElseSucceed(() => null),
     );
   const worktreeLayout = (projectRoot: string) =>
@@ -486,6 +488,13 @@ const make = Effect.gen(function* () {
               ...hostEnvironment,
               // A `GIT_DIR` the server inherited would point the command's Git at another repository.
               ...VcsProcess.unsetInheritedRepositoryEnv(hostEnvironment, hostPlatform),
+              PEACOCK_PROJECT_ROOT: taskFolder.projectRoot,
+              PEACOCK_WORKTREE_ROOT: taskFolder.root,
+              PEACOCK_WORKTREE_PROJECT_PATH: taskFolder.projectPath,
+              PEACOCK_WORKTREE_BRANCH: branch,
+              PEACOCK_WORKTREE_BASE: baseBranch ?? "",
+              PEACOCK_WORKTREE_REPOSITORIES: repositories.join("\n"),
+              // Existing project scripts may still read the legacy environment names.
               T3_PROJECT_ROOT: taskFolder.projectRoot,
               T3_WORKTREE_ROOT: taskFolder.root,
               T3_WORKTREE_PROJECT_PATH: taskFolder.projectPath,

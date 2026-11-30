@@ -2,9 +2,9 @@ import { resolveFilesystemReadAccess } from "@peacock/client-runtime/state/files
 import { isScratchProject } from "@peacock/client-runtime/state/projects";
 import type { EnvironmentProject } from "@peacock/client-runtime/state/shell";
 import type { ProjectReadFileResult } from "@peacock/contracts";
-import { DEFAULT_SERVER_SETTINGS, T3_PROJECT_FILE_NAME } from "@peacock/contracts";
+import { DEFAULT_SERVER_SETTINGS, PEACOCK_PROJECT_FILE_NAME } from "@peacock/contracts";
 import { resolveNewThreadEnvMode, resolveProjectSettings } from "@peacock/shared/projectSettings";
-import { parseT3ProjectFile } from "@peacock/shared/t3ProjectFile";
+import { parsePeacockProjectFile } from "@peacock/shared/peacockProjectFile";
 
 import { m } from "../../i18n/messages";
 import { useEnvironmentServerConfig } from "../../state/entities";
@@ -15,7 +15,7 @@ import { useEnvironmentQuery } from "../../state/query";
 import { environmentSession } from "../../state/session";
 
 /**
- * A project's new-task defaults: server settings merged with its t3.json. The
+ * A project's new-task defaults: server settings merged with its peacock.json. The
  * new-task flow and the home pending-drafts list both read the default
  * workspace mode here, so a draft that never picked one shows what it sends.
  * Every read is a shared per-environment or per-project atom.
@@ -39,28 +39,30 @@ export function useNewTaskProjectDefaults(project: EnvironmentProject | null) {
     m,
   );
   const fileAccessPending = hasWorkspace && fileAccess.isPending;
-  const t3ProjectFileQuery = useEnvironmentQuery(
+  const peacockProjectFileQuery = useEnvironmentQuery(
     fileAccess.canReadFiles && hasWorkspace
       ? projectEnvironment.readFile({
           environmentId: project.environmentId,
           input: {
             cwd: project.workspaceRoot,
-            relativePath: T3_PROJECT_FILE_NAME,
+            relativePath: PEACOCK_PROJECT_FILE_NAME,
             allowMissing: true,
           },
         })
       : null,
   );
-  const t3ProjectFileData = t3ProjectFileQuery.data as ProjectReadFileResult | null;
-  const t3ProjectFile =
-    t3ProjectFileData === null || t3ProjectFileData.exists === false || t3ProjectFileData.truncated
+  const peacockProjectFileData = peacockProjectFileQuery.data as ProjectReadFileResult | null;
+  const peacockProjectFile =
+    peacockProjectFileData === null ||
+    peacockProjectFileData.exists === false ||
+    peacockProjectFileData.truncated
       ? null
-      : parseT3ProjectFile(t3ProjectFileData.contents);
+      : parsePeacockProjectFile(peacockProjectFileData.contents);
   const projectSettings = resolveProjectSettings(
     serverConfig?.settings ?? DEFAULT_SERVER_SETTINGS,
     project?.id ?? null,
     project,
-    t3ProjectFile,
+    peacockProjectFile,
   );
   const projectHasThreads = useProjectHasThreads(project);
   const defaultWorkspaceMode = isScratch
@@ -71,10 +73,10 @@ export function useNewTaskProjectDefaults(project: EnvironmentProject | null) {
         newProjectsRoot: serverConfig?.newProjectsRoot,
         projectHasThreads,
       });
-  // While t3.json loads, the environment default is provisional; t3.json may replace it.
+  // While peacock.json loads, the environment default is provisional; peacock.json may replace it.
   const defaultWorkspaceModeSettled =
     projectSettings.sources.defaultThreadEnvMode !== "environment" ||
-    (!t3ProjectFileQuery.isPending && !fileAccessPending);
+    (!peacockProjectFileQuery.isPending && !fileAccessPending);
   return {
     serverConfig,
     isScratch,

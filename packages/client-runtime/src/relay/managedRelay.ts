@@ -22,8 +22,8 @@ import {
   RelayMobileRegistrationScope,
   type RelayOkResponse,
   type RelayPublicClientId,
-  type RelayT3ChatLinkRequestResponse,
-  type RelayT3ChatLinkResponse,
+  type RelayPeacockAccountLinkRequestResponse,
+  type RelayPeacockAccountLinkResponse,
   RelayRegisterDeviceEndpoint,
   RelayAgentActivitySnapshotEndpoint,
   RelayRegisterLiveActivityEndpoint,
@@ -397,13 +397,13 @@ export class ManagedRelayClient extends Context.Service<
       readonly clerkToken: string;
       readonly environmentId: RelayClientEnvironmentRecord["environmentId"];
     }) => Effect.Effect<RelayOkResponse, ManagedRelayClientError>;
-    readonly getT3ChatLink: (input: {
+    readonly getPeacockAccountLink: (input: {
       readonly clerkToken: string;
-    }) => Effect.Effect<RelayT3ChatLinkResponse, ManagedRelayClientError>;
-    readonly createT3ChatLinkRequest: (input: {
+    }) => Effect.Effect<RelayPeacockAccountLinkResponse, ManagedRelayClientError>;
+    readonly createPeacockAccountLinkRequest: (input: {
       readonly clerkToken: string;
-    }) => Effect.Effect<RelayT3ChatLinkRequestResponse, ManagedRelayClientError>;
-    readonly unlinkT3Chat: (input: {
+    }) => Effect.Effect<RelayPeacockAccountLinkRequestResponse, ManagedRelayClientError>;
+    readonly unlinkPeacockAccount: (input: {
       readonly clerkToken: string;
     }) => Effect.Effect<RelayOkResponse, ManagedRelayClientError>;
     readonly getEnvironmentStatus: (input: {
@@ -558,9 +558,11 @@ function disabledManagedRelayClient(relayUrl: string): ManagedRelayClient["Servi
     ),
     linkEnvironment: unavailable("clientRuntime.managedRelay.linkEnvironment"),
     unlinkEnvironment: unavailable("clientRuntime.managedRelay.unlinkEnvironment"),
-    getT3ChatLink: unavailable("clientRuntime.managedRelay.getT3ChatLink"),
-    createT3ChatLinkRequest: unavailable("clientRuntime.managedRelay.createT3ChatLinkRequest"),
-    unlinkT3Chat: unavailable("clientRuntime.managedRelay.unlinkT3Chat"),
+    getPeacockAccountLink: unavailable("clientRuntime.managedRelay.getPeacockAccountLink"),
+    createPeacockAccountLinkRequest: unavailable(
+      "clientRuntime.managedRelay.createPeacockAccountLinkRequest",
+    ),
+    unlinkPeacockAccount: unavailable("clientRuntime.managedRelay.unlinkPeacockAccount"),
     getEnvironmentStatus: unavailable("clientRuntime.managedRelay.getEnvironmentStatus"),
     connectEnvironment: unavailable("clientRuntime.managedRelay.connectEnvironment"),
     registerDevice: unavailable("clientRuntime.managedRelay.registerDevice"),
@@ -926,40 +928,40 @@ export const make = Effect.fn("ManagedRelayClient.make")(function* (
       Effect.withSpan("clientRuntime.managedRelay.unlinkEnvironment"),
       withRelayClientTracing,
     ),
-    getT3ChatLink: Effect.fnUntraced(
+    getPeacockAccountLink: Effect.fnUntraced(
       function* (input) {
         return yield* client.client
-          .getT3ChatLink({ headers: bearerHeaders(input.clerkToken) })
+          .getPeacockAccountLink({ headers: bearerHeaders(input.clerkToken) })
           .pipe(
             Effect.mapError(relayRequestError("read linked tunnel plan")),
             timeoutRelayRequest("Relay tunnel plan lookup"),
           );
       },
-      Effect.withSpan("clientRuntime.managedRelay.getT3ChatLink"),
+      Effect.withSpan("clientRuntime.managedRelay.getPeacockAccountLink"),
       withRelayClientTracing,
     ),
-    createT3ChatLinkRequest: Effect.fnUntraced(
+    createPeacockAccountLinkRequest: Effect.fnUntraced(
       function* (input) {
         return yield* client.client
-          .createT3ChatLinkRequest({ headers: bearerHeaders(input.clerkToken) })
+          .createPeacockAccountLinkRequest({ headers: bearerHeaders(input.clerkToken) })
           .pipe(
             Effect.mapError(relayRequestError("start linking a tunnel plan")),
             timeoutRelayRequest("Relay tunnel plan link request"),
           );
       },
-      Effect.withSpan("clientRuntime.managedRelay.createT3ChatLinkRequest"),
+      Effect.withSpan("clientRuntime.managedRelay.createPeacockAccountLinkRequest"),
       withRelayClientTracing,
     ),
-    unlinkT3Chat: Effect.fnUntraced(
+    unlinkPeacockAccount: Effect.fnUntraced(
       function* (input) {
         return yield* client.client
-          .unlinkT3Chat({ headers: bearerHeaders(input.clerkToken) })
+          .unlinkPeacockAccount({ headers: bearerHeaders(input.clerkToken) })
           .pipe(
             Effect.mapError(relayRequestError("unlink tunnel plan")),
             timeoutRelayRequest("Relay tunnel plan unlinking"),
           );
       },
-      Effect.withSpan("clientRuntime.managedRelay.unlinkT3Chat"),
+      Effect.withSpan("clientRuntime.managedRelay.unlinkPeacockAccount"),
       withRelayClientTracing,
     ),
     getEnvironmentStatus: Effect.fnUntraced(

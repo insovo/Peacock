@@ -214,9 +214,9 @@ vi.mock("../lib/chatThreadActions", async (importOriginal) => ({
   resolveNewThreadModelSelectionOverride: () => null,
 }));
 vi.mock("../providerInstances", () => ({ resolveDefaultProviderModelSelection: () => null }));
-vi.mock("../lib/t3ProjectFileDefaults", () => ({
-  readT3ProjectFile: () => testState.projectFileRead,
-  peekT3ProjectFile: () => undefined,
+vi.mock("../lib/peacockProjectFileDefaults", () => ({
+  readPeacockProjectFile: () => testState.projectFileRead,
+  peekPeacockProjectFile: () => undefined,
 }));
 vi.mock("../lib/utils", () => ({
   newDraftId: () => "draft-delayed",

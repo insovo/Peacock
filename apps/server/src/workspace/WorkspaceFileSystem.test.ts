@@ -266,11 +266,11 @@ it.layer(layerTest, { excludeTestServices: true })("WorkspaceFileSystemLive", (i
 
         const result = yield* workspaceFileSystem.readFile({
           cwd,
-          relativePath: "t3.json",
+          relativePath: "peacock.json",
           allowMissing: true,
         });
         expect(result).toEqual({
-          relativePath: "t3.json",
+          relativePath: "peacock.json",
           contents: "",
           byteLength: 0,
           truncated: false,
@@ -278,9 +278,29 @@ it.layer(layerTest, { excludeTestServices: true })("WorkspaceFileSystemLive", (i
         });
 
         const error = yield* workspaceFileSystem
-          .readFile({ cwd, relativePath: "t3.json" })
+          .readFile({ cwd, relativePath: "peacock.json" })
           .pipe(Effect.flip);
         expect(error).toMatchObject({ operation: "realpath-workspace-root" });
+      }),
+    );
+
+    it.effect("loads legacy project settings and saves edits into peacock.json", () =>
+      Effect.gen(function* () {
+        const files = yield* WorkspaceFileSystem.WorkspaceFileSystem;
+        const cwd = yield* makeTempDir;
+        const input = { cwd, relativePath: "peacock.json", allowMissing: true };
+        expect((yield* files.readFile(input)).exists).toBe(false);
+
+        const legacy = '{"iconPath":"old.svg"}';
+        yield* writeTextFile(cwd, "t3.json", legacy);
+        const loaded = yield* files.readFile(input);
+        expect(loaded.contents).toBe(legacy);
+        expect(loaded.relativePath).toBe("peacock.json");
+
+        const contents = '{"iconPath":"peacock.svg"}';
+        yield* files.writeFile({ cwd, relativePath: loaded.relativePath, contents });
+        expect((yield* files.readFile(input)).contents).toBe(contents);
+        expect((yield* files.readFile({ cwd, relativePath: "t3.json" })).contents).toBe(legacy);
       }),
     );
 
@@ -560,7 +580,7 @@ it.layer(layerTest, { excludeTestServices: true })("WorkspaceFileSystemLive", (i
           const missingChildError = yield* workspaceFileSystem
             .readFile(
               Object.assign(
-                { cwd, relativePath: "linked-dir/missing/t3.json" },
+                { cwd, relativePath: "linked-dir/missing/peacock.json" },
                 { allowMissing: true },
               ),
             )

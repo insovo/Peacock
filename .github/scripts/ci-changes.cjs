@@ -21,32 +21,32 @@ const RUNS_EVERYTHING = [
 // Includes cross-package reads absent from package.json dependencies.
 const EXTRA_OWNERS = [
   // Vite configs and tsconfigs of these apps import scripts/lib directly.
-  [/^scripts\/lib\//, ["@peacock/desktop", "@peacock/mobile", "@peacock/web", "t3"]],
+  [/^scripts\/lib\//, ["@peacock/desktop", "@peacock/mobile", "@peacock/web", "@peacock/server"]],
   // scripts/build-desktop-artifact.ts reads the GNOME extension manifest.
   [/^apps\/desktop\/gnome-extension\//, ["@peacock/scripts"]],
   [/^native\/browser-secret\//, ["@peacock/desktop"]],
   [/^native\/kde-snap-shot\//, ["@peacock/desktop"]],
   [/^native\/libghostty-vt\//, ["@peacock/web"]],
   // apps/server/src/cloud/ConnectReachability.test.ts checks the guide's headings.
-  [/^docs\/user\/t3-connect-troubleshooting\.md$/, ["t3"]],
+  [/^docs\/user\/peacock-connect-troubleshooting\.md$/, ["@peacock/server"]],
 ];
 const RUST = /^native\/(resource-monitor|kde-snap-shot|hyprland-snap-shot)\//;
 
 // These tests read other packages without declaring dependencies.
 const TEST_ONLY_DEPS = {
   // Evals import the server's source to test its real model-facing text.
-  "@peacock/evals": ["t3"],
+  "@peacock/evals": ["@peacock/server"],
   "@peacock/provider-pi": ["@peacock/client-runtime"],
   "@peacock/scripts": [
     "@peacock/desktop",
     "@peacock/mobile",
     "@peacock/web",
-    "t3",
+    "@peacock/server",
     "@peacock/provider-cursor",
   ],
 };
 // The server bundles the web build without importing it.
-const BUILD_ONLY_DEPS = { t3: ["@peacock/web"] };
+const BUILD_ONLY_DEPS = { "@peacock/server": ["@peacock/web"] };
 
 const MOBILE_NATIVE =
   /^apps\/mobile\/.*\.(swift|kt|kts)$|^apps\/mobile\/(\.swiftlint\.yml|detekt\.yml|\.editorconfig|Brewfile)$|^scripts\/mobile-native-static-check\.ts$|^package\.json$|^\.github\/workflows\/ci\.yml$|^\.github\/scripts\/ci-changes\.cjs$|^\.github\/actions\/ci-changes\//;
@@ -66,7 +66,7 @@ const DESKTOP_LAUNCH = [
   /^scripts\/(smoke-desktop-app\.ts|fixtures\/desktop-launch\/)/,
 ];
 
-const OWN_TEST_JOB = new Set(["t3", "@peacock/web", "@peacock/monorepo"]);
+const OWN_TEST_JOB = new Set(["@peacock/server", "@peacock/web", "@peacock/monorepo"]);
 
 function readWorkspace() {
   const patterns = [];
@@ -176,13 +176,14 @@ function decide(files, packages, full) {
     affected: [...affected].sort(),
     outputs: {
       typecheck: affected.size > 0,
-      build: has("@peacock/desktop") || has("t3") || has("@peacock/web") || desktopLaunch,
+      build:
+        has("@peacock/desktop") || has("@peacock/server") || has("@peacock/web") || desktopLaunch,
       desktop_launch: desktopLaunch,
       test: tested.length > 0,
       // Empty means every package the Test job covers.
       test_packages: everything ? "" : tested.map((pkg) => pkg.name).join(" "),
       test_web: has("@peacock/web"),
-      test_server: has("t3"),
+      test_server: has("@peacock/server"),
       rust: everything || rust,
       release_smoke: scriptsChanged,
       mobile_native: files === null || files.some((file) => MOBILE_NATIVE.test(file)),

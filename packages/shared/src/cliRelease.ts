@@ -5,9 +5,10 @@ import { compareSemverVersions } from "./semver.ts";
 
 export const CLI_RELEASE_CHECKSUMS_FILE = "SHA256SUMS";
 export const CLI_RELEASE_BASE_URL_ENV = "PEACOCK_RELEASE_BASE_URL";
+const PEACOCK_RELEASE_REPOSITORY = "insovo/Peacock";
 
 export function peacockReleaseRepository(value: string | undefined): string | undefined {
-  const repository = value?.trim();
+  const repository = value?.trim() || PEACOCK_RELEASE_REPOSITORY;
   if (
     !repository ||
     repository.toLowerCase() === "pingdotgg/t3code" ||
@@ -53,7 +54,7 @@ export function cliArchiveFileName(version: string, platformKey: CliArchivePlatf
   return `peacock-${version}-${platformKey}.${platformKey.startsWith("win32") ? "zip" : "tar.gz"}`;
 }
 
-const CLI_RELEASE_DEFAULT_BASE_URL = "https://releases.peacock.invalid";
+const CLI_RELEASE_DEFAULT_BASE_URL = `https://github.com/${PEACOCK_RELEASE_REPOSITORY}/releases/download`;
 
 export function cliReleaseDownloadBaseUrl(
   version: string,

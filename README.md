@@ -6,6 +6,24 @@
 
 Peacock runs coding agents on your machine and gives them one interface for desktop, web and mobile. Work with the agent subscriptions you already use, review changes in Git, and connect to your environments over SSH or a private network.
 
+## Install
+
+Download desktop installers from [GitHub Releases](https://github.com/insovo/Peacock/releases).
+The first stable release will also provide the standalone CLI installers:
+
+```sh
+curl -fsSL https://github.com/insovo/Peacock/releases/latest/download/install.sh | sh
+```
+
+On Windows, run in PowerShell:
+
+```powershell
+irm https://github.com/insovo/Peacock/releases/latest/download/install.ps1 | iex
+```
+
+Installers verify CLI archives against the release's `SHA256SUMS`. To select an exact version
+or the nightly channel, set `PEACOCK_VERSION` or `PEACOCK_CHANNEL=nightly` before running them.
+
 ## Run from source
 
 Install [Vite+](https://viteplus.dev/guide/), then run the following from this checkout:

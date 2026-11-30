@@ -32,7 +32,7 @@ import {
   relayManagedTunnelLimits,
   relayMobileDevices,
 } from "../persistence/schema.ts";
-import * as T3ChatAccounts from "../t3chat/T3ChatAccounts.ts";
+import * as PeacockAccountAccounts from "../peacock-account/PeacockAccountAccounts.ts";
 
 export class AccountDeletionFailed extends Schema.TaggedError<AccountDeletionFailed>()(
   "AccountDeletionFailed",
@@ -44,7 +44,7 @@ export class AccountDeletionFailed extends Schema.TaggedError<AccountDeletionFai
       "clear-held-webhooks",
       "deprovision",
       "delete-rows",
-      "unlink-t3chat",
+      "unlink-peacock-account",
     ]),
     cause: Schema.Defect(),
   },
@@ -97,7 +97,7 @@ const make = Effect.gen(function* () {
   const db = yield* RelayDb.RelayDb;
   const transactions = yield* RelayDb.RelayTransactions;
   const config = yield* RelayConfiguration.RelayConfiguration;
-  const t3Chat = yield* T3ChatAccounts.T3ChatAccounts;
+  const peacockAccount = yield* PeacockAccountAccounts.PeacockAccountAccounts;
   const inbox = yield* HookInbox.HookInbox;
   // unlinkEnvironmentRecord reads these from context; capture them once for the service.
   const unlinkContext =
@@ -240,11 +240,11 @@ const make = Effect.gen(function* () {
         ),
       );
 
-    if (t3Chat.available) {
-      // T3 Chat owns the link; only ask it to drop one that exists.
-      yield* t3Chat.getLink({ userId }).pipe(
-        Effect.flatMap((link) => (link === null ? Effect.void : t3Chat.unlink({ userId }))),
-        Effect.mapError(fail("unlink-t3chat")),
+    if (peacockAccount.available) {
+      // Peacock account owns the link; only ask it to drop one that exists.
+      yield* peacockAccount.getLink({ userId }).pipe(
+        Effect.flatMap((link) => (link === null ? Effect.void : peacockAccount.unlink({ userId }))),
+        Effect.mapError(fail("unlink-peacock-account")),
       );
     }
   });

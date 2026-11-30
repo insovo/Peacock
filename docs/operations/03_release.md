@@ -2,17 +2,34 @@
 
 Unified release workflow: `.github/workflows/release.yml`. Beta is a product label, not a release channel—channels remain `stable` and `nightly` (plus `preview` for maintainer test builds).
 
+## GitHub distribution
+
+The default source and release repository is `insovo/Peacock`. Keep it public for anonymous
+installer and updater downloads. CI and release jobs use GitHub-hosted runners and Actions caches;
+Blacksmith and the upstream task-cache service are not required.
+
+Set `PEACOCK_RELEASE_REPOSITORY=insovo/Peacock` as a repository variable. Optional channels are
+disabled unless their variables are `true`: `PEACOCK_PUBLISH_NPM`, `PEACOCK_DEPLOY_WEB`,
+`PEACOCK_DEPLOY_MARKETING`, `PEACOCK_MOBILE_RELEASES`, and `PEACOCK_PUBLISH_AUR`. Enable them only after their own credentials
+and domains are configured. Use `PAUSE_NIGHTLY=true` while preparing the first release; manual
+preview and nightly dispatches still work. Keep the repository-wide workflow token read-only; publishing jobs explicitly request `contents: write`.
+
+No release has been cut merely by publishing the source. First run a manual `preview`, inspect
+its draft artifacts, then dispatch `nightly`. Promote a verified nightly to `stable` as below.
+Unsigned macOS and Windows artifacts can be built without signing credentials; trusted installation
+and macOS notarization require the signing setup below.
+
 ## Channels and triggers
 
-- **Stable (`channel=stable` on `main`, or pushing a `vX.Y.Z` tag):** Manual dispatch promotes the **latest published nightly commit** (not `main` HEAD) using its base version unless overridden. Pushing a `vX.Y.Z` tag ships that exact commit. Finalization commits version bumps to `main` using `RELEASE_APP_ID` / `RELEASE_APP_PRIVATE_KEY`.
-- **Nightly (scheduled every 30 min when new commits exist and >=6 h elapsed, or manual `channel=nightly` on `main`):** Publishes a GitHub prerelease, `nightly` desktop updater channel, `nightly` npm dist-tag, hosted `nightly` web alias, and marketing site. Does not bump versions on `main`.
+- **Stable (`channel=stable` on `main`, or pushing a `vX.Y.Z` tag):** Manual dispatch promotes the **latest published nightly commit** (not `main` HEAD) using its base version unless overridden. Pushing a `vX.Y.Z` tag ships that exact commit. Finalization commits version bumps to `main` using the repository-scoped `GITHUB_TOKEN`. Branch rules must permit that bot to update the version files.
+- **Nightly (scheduled every 30 min when new commits exist and >=6 h elapsed, or manual `channel=nightly` on `main`):** Publishes a GitHub prerelease and the `nightly` desktop updater channel. npm, hosted web, marketing, and AUR are opt-in. Does not bump versions on `main`.
   - Pause/resume automatic nightlies: `gh variable set PAUSE_NIGHTLY -b true -R "$PEACOCK_RELEASE_REPOSITORY"` / `gh variable delete PAUSE_NIGHTLY -R "$PEACOCK_RELEASE_REPOSITORY"`.
 - **Preview (`channel=preview`, any branch—default dispatch channel):** Exercises build, signing, notarization, and smoke tests into a **draft** GitHub release and skips npm, web, AUR, and announcements. **Never publish a preview draft or push a test tag**—there is no dry-run tag path (any non-nightly `v*` tag publishes stable), and published preview tags hide nightlies from the update feed. Rebase onto `main` before dispatching `preview`.
 - **PR macOS previews:** Applying the `preview:mac` label triggers a two-workflow split (`desktop-macos-preview.yml` builds the untrusted JS bundle; `desktop-macos-preview-publish.yml` checks author trust against `main`'s `.github/VOUCHED.td`, packages/signs using `main`, and publishes to rolling `desktop-preview`). One-shot per commit; label is removed automatically.
 
 ## Critical release invariants
 
-- **Server self-update ordering:** Connected servers update to the exact client version by downloading the GitHub Release CLI archive (or `npx @peacock/cli@<version>`). Keep the release graph order strictly: `release` (CLI archives + `SHA256SUMS` + desktop installers) → `publish_cli` (`@peacock/cli` npm launcher) → `deploy_web` (hosted channel alias). Never publish clients before the archives and npm launcher exist.
+- **Server self-update ordering:** Connected servers update to the exact client version from GitHub Release CLI archives. Each release includes `release.json` with its version and database migration compatibility, `SHA256SUMS`, `install.sh`, and `install.ps1`. The web alias moves only after GitHub assets exist and optional npm publication succeeds or is disabled.
 - **Standalone CLI archives & Node pin:** `engines.node` in root `package.json` must stay exact (Node SEA builds reject mismatches). There is no macOS x64 CLI archive (SEA is unsupported there; x64 desktop uses Electron).
 - **Smoke fixture:** `scripts/fixtures/desktop-launch` is intentionally an old SQLite snapshot to verify forward migrations on packaged builds—never regenerate it on schema changes.
 - **Hosted web & marketing:** Vercel Git auto-deployments stay disabled (`apps/{web,marketing}/vercel.ts`). Releases build with `--skip-domain` and alias the configured stable or nightly Peacock hostnames only after publication.
@@ -43,7 +60,7 @@ Windows packages the bundled server and its unpacked native modules in `resource
 
 ### npm OIDC trusted publishing
 
-Configure `@peacock/cli` on npm with GitHub Actions Trusted Publishing for `.github/workflows/release.yml` (the workflow publishes only the `@peacock/cli` launcher tarball via `npm publish --provenance`). Set the publisher's environment to `production`, which `publish_cli` declares.
+Configure `@peacock/cli` on npm with GitHub Actions Trusted Publishing for `.github/workflows/release.yml` (when `PEACOCK_PUBLISH_NPM=true`, the workflow publishes only the `@peacock/cli` launcher tarball via `npm publish --provenance`). Set the publisher's environment to `production`, which `publish_cli` declares.
 
 ### Apple signing and notarization (macOS)
 
@@ -57,7 +74,7 @@ Set secrets `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_
 
 ## Ongoing stable release checklist
 
-1. Verify the latest nightly (desktop launch, `npm view @peacock/cli@<version> version`, remote server update + DB migration smoke test).
+1. Verify the latest nightly (desktop launch, GitHub `release.json` and archive checksums, remote server update + DB migration smoke test).
 2. Dispatch **Release** on `main` with `channel=stable` (leave `version` blank unless overriding the nightly's base version).
-3. Confirm `Resolve release commit` matches the verified nightly, then verify `release` → `publish_cli` → `deploy_web` all succeed.
+3. Confirm `Resolve release commit` matches the verified nightly, then verify `release` succeeds, and any enabled optional publishing jobs succeed.
 4. Smoke-test the published artifacts.

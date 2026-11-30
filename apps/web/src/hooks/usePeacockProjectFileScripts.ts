@@ -1,26 +1,31 @@
 import {
-  T3_PROJECT_FILE_NAME,
+  PEACOCK_PROJECT_FILE_NAME,
   type EnvironmentId,
-  type T3ProjectFile,
-  type T3ProjectFileScript,
+  type PeacockProjectFile,
+  type PeacockProjectFileScript,
 } from "@peacock/contracts";
-import { parseT3ProjectFile } from "@peacock/shared/t3ProjectFile";
+import { parsePeacockProjectFile } from "@peacock/shared/peacockProjectFile";
 
 import { useProjectFileQuery } from "~/components/files/projectFilesQueryState";
 
-const NO_SCRIPTS: ReadonlyArray<T3ProjectFileScript> = [];
+const NO_SCRIPTS: ReadonlyArray<PeacockProjectFileScript> = [];
 
-export interface T3ProjectFileState {
+export interface PeacockProjectFileState {
   status: "loading" | "missing" | "invalid" | "valid";
-  file: T3ProjectFile | null;
-  scripts: ReadonlyArray<T3ProjectFileScript>;
+  file: PeacockProjectFile | null;
+  scripts: ReadonlyArray<PeacockProjectFileScript>;
 }
 
-export function useT3ProjectFileState(
+export function usePeacockProjectFileState(
   environmentId: EnvironmentId,
   cwd: string | null,
-): T3ProjectFileState {
-  const query = useProjectFileQuery(environmentId, cwd ?? "", T3_PROJECT_FILE_NAME, cwd !== null);
+): PeacockProjectFileState {
+  const query = useProjectFileQuery(
+    environmentId,
+    cwd ?? "",
+    PEACOCK_PROJECT_FILE_NAME,
+    cwd !== null,
+  );
   const contents = query.data && !query.data.truncated ? query.data.contents : null;
   const isPending = query.isPending;
   if (contents === null) {
@@ -30,16 +35,16 @@ export function useT3ProjectFileState(
       scripts: NO_SCRIPTS,
     } as const;
   }
-  const file = parseT3ProjectFile(contents);
+  const file = parsePeacockProjectFile(contents);
   if (file === null) {
     return { status: "invalid", file: null, scripts: NO_SCRIPTS } as const;
   }
   return { status: "valid", file, scripts: file.scripts ?? NO_SCRIPTS } as const;
 }
 
-export function useT3ProjectFileScripts(
+export function usePeacockProjectFileScripts(
   environmentId: EnvironmentId,
   cwd: string | null,
-): ReadonlyArray<T3ProjectFileScript> {
-  return useT3ProjectFileState(environmentId, cwd).scripts;
+): ReadonlyArray<PeacockProjectFileScript> {
+  return usePeacockProjectFileState(environmentId, cwd).scripts;
 }

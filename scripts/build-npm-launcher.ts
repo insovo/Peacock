@@ -38,6 +38,7 @@ export function npmLauncherPackageManifest(version: string, databaseMigration: n
     description:
       "Peacock CLI. Downloads the self-contained executable for this platform from the GitHub Release.",
     license: serverPackageJson.license,
+    repository: { type: "git", url: "git+https://github.com/insovo/Peacock.git" },
     bin: { peacock: "./bin/peacock.mjs" },
     files: ["bin", "dist"],
     engines: { node: ">=20.11" },

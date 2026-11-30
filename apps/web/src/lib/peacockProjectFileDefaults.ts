@@ -1,10 +1,10 @@
 import {
-  T3_PROJECT_FILE_NAME,
+  PEACOCK_PROJECT_FILE_NAME,
   type EnvironmentId,
   type ProjectReadFileResult,
-  type T3ProjectFile,
+  type PeacockProjectFile,
 } from "@peacock/contracts";
-import { parseT3ProjectFile } from "@peacock/shared/t3ProjectFile";
+import { parsePeacockProjectFile } from "@peacock/shared/peacockProjectFile";
 import { executeAtomQuery } from "@peacock/client-runtime/state/runtime";
 import { AsyncResult } from "effect/reactivity";
 
@@ -14,46 +14,46 @@ import {
 } from "~/components/files/projectFilesQueryState";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 
-function toT3ProjectFile(
+function toPeacockProjectFile(
   environmentId: EnvironmentId,
   workspaceRoot: string,
   result: ProjectReadFileResult | null,
-): T3ProjectFile | null {
+): PeacockProjectFile | null {
   const data = resolveProjectFileQueryData(
     environmentId,
     workspaceRoot,
-    T3_PROJECT_FILE_NAME,
+    PEACOCK_PROJECT_FILE_NAME,
     result,
   );
   if (data === null || data.exists === false || data.truncated) return null;
-  return parseT3ProjectFile(data.contents);
+  return parsePeacockProjectFile(data.contents);
 }
 
-export async function readT3ProjectFile(
+export async function readPeacockProjectFile(
   environmentId: EnvironmentId,
   workspaceRoot: string,
-): Promise<T3ProjectFile | null> {
+): Promise<PeacockProjectFile | null> {
   const result = await executeAtomQuery(
     appAtomRegistry,
-    getProjectFileQueryAtom(environmentId, workspaceRoot, T3_PROJECT_FILE_NAME),
+    getProjectFileQueryAtom(environmentId, workspaceRoot, PEACOCK_PROJECT_FILE_NAME),
     { reportDefect: false, reportFailure: false },
   );
-  return toT3ProjectFile(
+  return toPeacockProjectFile(
     environmentId,
     workspaceRoot,
     result._tag === "Success" ? result.value : null,
   );
 }
 
-/** The project's t3.json from an earlier read, or `undefined` when none has loaded yet. */
-export function peekT3ProjectFile(
+/** The project's peacock.json from an earlier read, or `undefined` when none has loaded yet. */
+export function peekPeacockProjectFile(
   environmentId: EnvironmentId,
   workspaceRoot: string,
-): T3ProjectFile | null | undefined {
+): PeacockProjectFile | null | undefined {
   const result = appAtomRegistry.get(
-    getProjectFileQueryAtom(environmentId, workspaceRoot, T3_PROJECT_FILE_NAME),
+    getProjectFileQueryAtom(environmentId, workspaceRoot, PEACOCK_PROJECT_FILE_NAME),
   );
   return AsyncResult.isSuccess(result)
-    ? toT3ProjectFile(environmentId, workspaceRoot, result.value)
+    ? toPeacockProjectFile(environmentId, workspaceRoot, result.value)
     : undefined;
 }

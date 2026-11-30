@@ -38,8 +38,8 @@ Enable Clerk's Native API, add `peacock-dev://app/` and `peacock://app/` to the 
 
 In Clerk **Native applications > Allowlist for mobile SSO redirect**, allow each variant's callback:
 
-| Variant     | Callback                                      |
-| ----------- | --------------------------------------------- |
+| Variant     | Callback                                   |
+| ----------- | ------------------------------------------ |
 | Development | `clerk://com.peacock.app.dev.callback`     |
 | Preview     | `clerk://com.peacock.app.preview.callback` |
 | Production  | `clerk://com.peacock.app.callback`         |
@@ -75,3 +75,9 @@ Unsigned `dev:desktop` cannot exercise passkeys. For renderer HMR with passkeys,
 VITE_DEV_SERVER_URL=http://127.0.0.1:5733 PEACOCK_PORT=13773 \
   "/Applications/Peacock (Alpha).app/Contents/MacOS/Peacock (Alpha)"
 ```
+
+## Optional Peacock account service
+
+Account linking is disabled until `PEACOCK_ACCOUNT_URL` and `PEACOCK_ACCOUNT_LINK_SECRET` are set
+on your own relay. The service must implement `/link/peacock`, `/api/peacock/link`, and
+`/api/peacock/unlink`; no upstream account, billing endpoint, or credentials are configured.

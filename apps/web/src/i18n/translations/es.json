@@ -670,8 +670,6 @@
   "895b2a7c27853471": "Se agotó el tiempo al obtener el token de sesión de Peacock Connect.",
   "5148a9b1acf058bd": "El token de sesión de Peacock Connect no está disponible.",
   "48b46aaf7df2f5a4": "Inicia sesión en Peacock Connect antes de dar de baja un entorno.",
-  "f8707bfe7d79adfc": "Sign in to Peacock Connect before linking a tunnel plan.",
-  "c34ea694ac4c2d67": "Sign in to Peacock Connect before unlinking a tunnel plan.",
   "65f5b34b9331c0e0": "Inicia sesión en Peacock Connect antes de cargar los datos del relay.",
   "ef89679cba54c572": "No se pudieron cargar los datos de Peacock Connect.",
   "815d11d0059f89b0": "Esta conexión requiere {scope}.",
@@ -2284,7 +2282,7 @@
   "a1190e56375f2032": "{action} ({shortcut})",
   "f16b6d8ef68bab61": "No se pudo importar {name}.",
   "924d4b8e011c9127": "No se pudo importar la acción.",
-  "0421f870f82997bc": "Importar",
+  "206a94f4854bad93": "Importar",
   "06690d4ce0d19c30": "Editar {name}",
   "ecb748ae62a9a0b8": "Añadir script del proyecto",
   "56cbda4e9747cfb0": "Añadir acción",
@@ -2666,7 +2664,7 @@
   "49eda70cfd56e621": "Se ejecuta cuando empieza un hilo en un worktree y cuando se restaura su carpeta",
   "188ccaa1199f5611": "Se ejecuta cuando se elimina el worktree de un hilo",
   "7e8476e7306acabe": "¿Permitir que este proyecto ejecute sus comandos de worktree?",
-  "8e11914556fd8b13": [
+  "9bed139b4c93112f": [
     {
       "i": 1,
       "k": "_gt_value_1",
@@ -2676,7 +2674,7 @@
     {
       "t": "code",
       "i": 2,
-      "c": "t3.json"
+      "c": "peacock.json"
     },
     ". Se ejecutan en la máquina de este entorno con tus permisos, fuera de cualquier sandbox de agente. Se te volverá a preguntar cada vez que cambie su texto."
   ],
@@ -3182,10 +3180,7 @@
     {
       "t": "span",
       "i": 2,
-      "c": [
-        " ",
-        "en el ordenador que abrió esta página"
-      ]
+      "c": [" ", "en el ordenador que abrió esta página"]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3197,10 +3192,7 @@
     {
       "t": "span",
       "i": 2,
-      "c": [
-        " ",
-        "· quien lo ejecute obtiene este acceso"
-      ]
+      "c": [" ", "· quien lo ejecute obtiene este acceso"]
     }
   ],
   "c54cc9c75db9dc58": "Aprueba solo un inicio de sesión que acabes de iniciar.",
@@ -8969,10 +8961,10 @@
   "74a80f881d59c64d": "Comandos que se ejecutan en el checkout de este proyecto o en su worktree, con atajos opcionales.",
   "b021ef2874c6c24b": "Acciones distintas entre checkouts",
   "1e0bbb3a6c4afd6c": "Limita la selección de arriba a un checkout para editar su lista. Añadir una acción aquí la añade a todos los checkouts seleccionados.",
-  "8fadca1175fbcbd8": "t3.json no es válido",
-  "917d2359f549794c": "Existe un t3.json en este checkout, pero no se puede analizar, así que se ignoran todas las acciones e iconos que declara. Revisa la sintaxis JSON y los valores de los iconos.",
+  "cd11f75e3934212f": "peacock.json no es válido",
+  "15c65ae590d6b01b": "Existe un peacock.json en este checkout, pero no se puede analizar, así que se ignoran todas las acciones e iconos que declara. Revisa la sintaxis JSON y los valores de los iconos.",
   "df4cf566c6d08a4b": "Importar scripts",
-  "2aaeffe4fe3d29d7": "Importar de t3.json",
+  "00586c4d0efb31e5": "Importar de peacock.json",
   "84f1752d64c3152e": "Añade las acciones que declara este checkout sin editarlas antes.",
   "3b893da0373ab50e": "Añadir acción",
   "5afea423d829496e": "Este proveedor no está disponible en este entorno.",
@@ -8989,7 +8981,7 @@
   "2f65da0a2375c66a": "Automático (mixto)",
   "369304844a14a649": "No hay proveedores disponibles",
   "846ba52561c0e6bb": "Dónde empiezan los nuevos hilos de este proyecto.",
-  "af64dbd4bfce12aa": "Dónde empiezan los nuevos hilos. Los proyectos y su t3.json pueden anularlo.",
+  "4b7f86cec222489a": "Dónde empiezan los nuevos hilos. Los proyectos y su peacock.json pueden anularlo.",
   "8ab693ae67cd5e86": "Restablecer el espacio de trabajo predeterminado al valor predeterminado",
   "d1d1342ccb83a14b": "Espacio de trabajo predeterminado",
   "a22721e847136f21": "No disponible",
@@ -9020,7 +9012,7 @@
   "9290d5de050e5302": "Método de merge predeterminado de las pull requests",
   "3619911bbdb05fc1": "Última selección",
   "87717de46afcdaed": "Cómo rellenan los submódulos de git los nuevos worktrees de este proyecto.",
-  "3212b4d0725a27c7": "Cómo rellenan los submódulos de git los nuevos worktrees. Los proyectos y su t3.json pueden anularlo.",
+  "ab044055f1572c8d": "Cómo rellenan los submódulos de git los nuevos worktrees. Los proyectos y su peacock.json pueden anularlo.",
   "74a80f6d7962be21": "Restablecer los submódulos del worktree al valor predeterminado",
   "1c97d5a78ca1fdb6": "Submódulos de worktrees",
   "2c2b437431e4cd1d": "No hay proveedores disponibles",
@@ -9125,12 +9117,12 @@
   "a0c772d32a233da6": "No se pudo revocar la aprobación",
   "5ccd5614c65f8d1f": "Revocar la aprobación del comando {kind}",
   "80c3794a5fa12f3a": "Aprobar el comando {kind}",
-  "f206891e124c77b0": [
+  "f1c22125fc1f1e26": [
     "El ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3.json"
+      "c": "peacock.json"
     },
     " de este proyecto prepara los hilos en worktrees con sus propios comandos. Se ejecutan en la máquina de este entorno con tus permisos y solo tal como se aprobaron aquí: un comando cuyo texto cambia necesita aprobación de nuevo."
   ],
@@ -11617,7 +11609,7 @@
   "dfd5b72fe7308d9e": "Guardado en este dispositivo. Selecciona Todos los proyectos para cambiarlo.",
   "091be13f50490708": "Varía entre los entornos seleccionados",
   "06e9973f7537ed51": "Anulado para este proyecto",
-  "b1d09e365249f87b": "Heredado del t3.json del repositorio",
+  "4c026d5001f6a9e9": "Heredado del peacock.json del repositorio",
   "539b097411fd1307": "Heredado del entorno",
   "6340f81c024cfe12": "Heredado de {environment}",
   "49a60879f4348f46": "Definido en el entorno",
@@ -11741,7 +11733,7 @@
   "00469926c7027e2d": "equilibrado rendimiento ahorro de batería avanzado git fetch proveedor estado actualizar host energía monitor inactivo política",
   "54e33e572cc71746": "espacio de trabajo predeterminado modo borrador local worktree",
   "b2ece956b72c4a48": "Submódulos",
-  "579153f275a1636f": "git submódulo init recursivo nivel superior ninguno worktree t3.json",
+  "ddb60611b8417ff0": "git submódulo init recursivo nivel superior ninguno worktree peacock.json",
   "88553740587a9beb": "Iniciar desde el remoto",
   "4a172e139167badc": "worktrees nuevos empiezan remoto origin última rama obtenida local",
   "30aac12099fcaf53": "Añadir proyecto empieza en",
@@ -11812,7 +11804,7 @@
   "4c241258fdc87942": "pull request pr revisión guiada guía recorrido beta experimental",
   "39e4c844a9d56a1d": "pull request pr revisión guiada guía resumen mantenedor",
   "f27f2e85e05f664c": "pull request pr revisión guiada guía preferencias gusto prompt personalizado",
-  "01cff0c3cb858073": "comandos scripts configuración ejecutar servidor de desarrollo checkout worktree t3.json importar",
+  "8bf089f2f2500549": "comandos scripts configuración ejecutar servidor de desarrollo checkout worktree peacock.json importar",
   "756e41fd7e0b044c": "carpetas seguidas multi repo espacio de trabajo code-workspace volver a escanear añadir carpeta",
   "c349ea1db3f9e9f1": "Icono del entorno",
   "18bd7981d6c50994": "máquina glifo barra lateral mac mini studio portátil escritorio servidor nube vm",

@@ -12,10 +12,10 @@ import {
 } from "@peacock/client-runtime/state/runtime";
 import {
   DEFAULT_MANAGED_TUNNEL_LIMIT,
-  T3CHAT_PLAN_TUNNEL_LIMITS,
+  PEACOCK_CONNECT_PLAN_TUNNEL_LIMITS,
   type RelayClientDeviceRecord,
   type RelayClientEnvironmentRecord,
-  type RelayT3ChatLinkResponse,
+  type RelayPeacockAccountLinkResponse,
 } from "@peacock/contracts/relay";
 import type { EnvironmentId } from "@peacock/contracts";
 import * as Context from "effect/Context";
@@ -53,16 +53,16 @@ export const deregisterManagedRelayEnvironmentCommand = createRuntimeCommand(
   },
 );
 
-const EMPTY_T3CHAT_LINK_ATOM = Atom.make(
-  AsyncResult.success<RelayT3ChatLinkResponse>({ available: false, link: null }),
-).pipe(Atom.keepAlive, Atom.withLabel("managed-relay:web:t3chat-link:null"));
+const EMPTY_PEACOCK_CONNECT_LINK_ATOM = Atom.make(
+  AsyncResult.success<RelayPeacockAccountLinkResponse>({ available: false, link: null }),
+).pipe(Atom.keepAlive, Atom.withLabel("managed-relay:web:peacock-account-link:null"));
 
-function useManagedRelayT3ChatLink() {
+function useManagedRelayPeacockAccountLink() {
   const session = useAtomValue(managedRelaySessionAtom);
   const accountId = session?.accountId ?? null;
   const atom = accountId
-    ? managedRelayQueryManager.t3ChatLinkAtom(accountId)
-    : EMPTY_T3CHAT_LINK_ATOM;
+    ? managedRelayQueryManager.peacockAccountLinkAtom(accountId)
+    : EMPTY_PEACOCK_CONNECT_LINK_ATOM;
   return { ...readManagedRelaySnapshotState(useAtomValue(atom)), accountId };
 }
 
@@ -114,29 +114,29 @@ export function useManagedRelayDevices() {
   };
 }
 
-// Mirrors the relay's cap: a manual override is exact, otherwise the T3 Chat plan raises the default.
-function managedTunnelCap(t3Chat: RelayT3ChatLinkResponse): number {
-  const plan = t3Chat.available ? t3Chat.link?.plan : undefined;
+// Mirrors the relay's cap: a manual override is exact, otherwise the Peacock account plan raises the default.
+function managedTunnelCap(peacockAccount: RelayPeacockAccountLinkResponse): number {
+  const plan = peacockAccount.available ? peacockAccount.link?.plan : undefined;
   return (
-    t3Chat.maxTunnelsOverride ??
+    peacockAccount.maxTunnelsOverride ??
     (plan === "pro" || plan === "premier"
-      ? T3CHAT_PLAN_TUNNEL_LIMITS[plan]
+      ? PEACOCK_CONNECT_PLAN_TUNNEL_LIMITS[plan]
       : DEFAULT_MANAGED_TUNNEL_LIMIT)
   );
 }
 
-/** Refetches the account's environments and T3 Chat plan after a tunnel changes. */
+/** Refetches the account's environments and Peacock account plan after a tunnel changes. */
 export function refreshManagedTunnelUsage() {
   const accountId = appAtomRegistry.get(managedRelaySessionAtom)?.accountId;
   if (!accountId) return;
   managedRelayQueryManager.refreshEnvironments(appAtomRegistry, accountId);
-  managedRelayQueryManager.refreshT3ChatLink(appAtomRegistry, accountId);
+  managedRelayQueryManager.refreshPeacockAccountLink(appAtomRegistry, accountId);
 }
 
 /** Managed tunnels on this account and its cap. Null fields are still loading or failed. */
 export function useManagedTunnelUsage() {
   const environments = useManagedRelayEnvironments();
-  const t3Chat = useManagedRelayT3ChatLink();
+  const peacockAccount = useManagedRelayPeacockAccountLink();
   const used =
     environments.accountId === null
       ? null
@@ -145,7 +145,10 @@ export function useManagedTunnelUsage() {
         ).length ?? null);
   return {
     used,
-    limit: t3Chat.accountId !== null && t3Chat.data ? managedTunnelCap(t3Chat.data) : null,
+    limit:
+      peacockAccount.accountId !== null && peacockAccount.data
+        ? managedTunnelCap(peacockAccount.data)
+        : null,
     refresh: refreshManagedTunnelUsage,
   };
 }

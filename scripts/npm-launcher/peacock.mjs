@@ -14,7 +14,7 @@ const SUPPORTED = ["darwin-arm64", "linux-arm64", "linux-x64", "win32-arm64", "w
 // Well inside launchd's 20 s ExitTimeOut, which SIGKILLs only the launcher and orphans the runtime.
 const TERMINATE_GRACE_MS = 5_000;
 
-function t3Home() {
+function peacockHome() {
   const raw = (process.env.PEACOCK_HOME || "").trim();
   if (raw === "") return path.join(os.homedir(), ".peacock");
   if (raw === "~") return os.homedir();
@@ -64,7 +64,7 @@ async function download(url, file) {
         shown = step;
         const percent = total ? ` ${step}%` : "";
         process.stderr.write(
-          `\r\x1b[2Kt3: downloading Peacock ${version}${percent} (${(received / 1048576).toFixed(1)} MB)`,
+          `\r\x1b[2Kpeacock: downloading Peacock ${version}${percent} (${(received / 1048576).toFixed(1)} MB)`,
         );
       }
     }
@@ -77,7 +77,7 @@ async function download(url, file) {
 
 async function install(dir, key) {
   const archive = `peacock-${version}-${key}.${process.platform === "win32" ? "zip" : "tar.gz"}`;
-  const repository = process.env.PEACOCK_RELEASE_REPOSITORY?.trim();
+  const repository = process.env.PEACOCK_RELEASE_REPOSITORY?.trim() || "insovo/Peacock";
   const releaseBaseUrl =
     process.env.PEACOCK_RELEASE_BASE_URL ||
     (repository &&
@@ -193,7 +193,7 @@ async function main() {
         "Use a Peacock desktop build or run the server from source.",
     );
   }
-  const dir = path.join(t3Home(), "runtime", "versions", version);
+  const dir = path.join(peacockHome(), "runtime", "versions", version);
   if (!isComplete(dir)) await install(dir, key);
 
   // Service IPC and signals must reach the child; terminal Ctrl-C already does, so do not forward SIGINT twice.

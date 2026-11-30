@@ -48,9 +48,9 @@ export interface ApnsCredentials {
   readonly environment: ApnsEnvironment;
 }
 
-export interface T3ChatSettings {
+export interface PeacockAccountSettings {
   readonly baseUrl: string;
-  // Shared with T3 Chat: signs link tokens and authenticates relay calls.
+  // Shared with Peacock account: signs link tokens and authenticates relay calls.
   readonly linkSecret: Redacted.Redacted<string>;
 }
 
@@ -73,7 +73,7 @@ export class RelayConfiguration extends Context.Service<
     readonly managedEndpointCleanupMode?: ManagedEndpointCleanupMode;
     readonly legacyManagedEndpointCleanupMode?: ManagedEndpointCleanupMode;
     readonly legacyTunnelGraceMinutes?: number;
-    readonly t3Chat?: T3ChatSettings;
+    readonly peacockAccount?: PeacockAccountSettings;
   }
 >()("@peacock/relay/Config/RelayConfiguration") {}
 

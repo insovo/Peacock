@@ -47,7 +47,7 @@ const PeerHttpApi = HttpApi.make(EnvironmentHttpApi.identifier)
   .annotateMerge(EnvironmentHttpApi.annotations);
 
 /** The redirect registered for a link. Nothing ever listens there: the code comes back in the response. */
-const LINK_REDIRECT_URI = "http://127.0.0.1/t3code-peer-link";
+const LINK_REDIRECT_URI = "http://127.0.0.1/peacock-peer-link";
 /**
  * How long a peer's descriptor or MCP handshake may take before a route counts
  * as unreachable. A tailnet or relayed route to a machine that is waking up takes longer.
@@ -277,7 +277,14 @@ const make = Effect.gen(function* () {
   const probe = (origin: string) => {
     const timeout = probeTimeout(origin);
     return clientFor(origin).pipe(
-      Effect.flatMap((client) => client.metadata.descriptor()),
+      Effect.flatMap((client) =>
+        client.metadata.descriptor().pipe(
+          Effect.catchIf(
+            (error) => HttpClientError.isHttpClientError(error) && error.response?.status === 404,
+            () => client.metadata.legacyDescriptor(),
+          ),
+        ),
+      ),
       // A brief network drop must not list a live peer as down; the timeout still bounds both tries.
       Effect.retry({
         times: 1,

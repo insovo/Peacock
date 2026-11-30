@@ -18,8 +18,8 @@ concurrency:
 jobs:
   mirror:
     name: Mirror beta APK
-    if: vars.PEACOCK_RELEASE_REPOSITORY != '' && github.repository == vars.PEACOCK_RELEASE_REPOSITORY && github.repository != 'pingdotgg/t3code'
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    if: vars.PEACOCK_MOBILE_RELEASES == 'true' && vars.PEACOCK_RELEASE_REPOSITORY != '' && github.repository == vars.PEACOCK_RELEASE_REPOSITORY && github.repository != 'pingdotgg/t3code'
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write

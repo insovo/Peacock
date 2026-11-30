@@ -1,3 +1,4 @@
+import { PEACOCK_PROJECT_FILE_NAME, LEGACY_PROJECT_FILE_NAME } from "@peacock/contracts";
 // @effect-diagnostics nodeBuiltinImport:off
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
@@ -392,7 +393,13 @@ export const make = Effect.gen(function* () {
       exists: false,
     };
     const realTargetPath = target.realTargetPath;
-    if (realTargetPath === null) return absentResult;
+    if (realTargetPath === null) {
+      if (input.allowMissing && input.relativePath === PEACOCK_PROJECT_FILE_NAME) {
+        const legacy = yield* readFile({ ...input, relativePath: LEGACY_PROJECT_FILE_NAME });
+        return { ...legacy, relativePath: PEACOCK_PROJECT_FILE_NAME };
+      }
+      return absentResult;
+    }
     if (yield* isServerInternalPath(realTargetPath)) {
       return yield* new WorkspacePaths.WorkspacePathOutsideRootError({
         workspaceRoot: input.cwd,

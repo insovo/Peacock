@@ -157,7 +157,7 @@ The `production` GitHub environment must define these Actions secrets:
 - `CLERK_SECRET_KEY`
 - `APNS_PRIVATE_KEY`
 - `FCM_SERVICE_ACCOUNT` when Android push is enabled
-- `T3CHAT_LINK_SECRET` and `T3CHAT_URL`, optional compatibility settings for an
+- `PEACOCK_ACCOUNT_LINK_SECRET` and `PEACOCK_ACCOUNT_URL`, optional compatibility settings for an
   existing tunnel-plan integration. Both must be set to enable the integration.
 
 The account-scoped repository credentials are consumed by Alchemy while provisioning relay stages; they

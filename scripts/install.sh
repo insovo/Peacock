@@ -2,7 +2,7 @@
 # Installs the Peacock CLI from a GitHub Release archive. Needs only sh, tar,
 # sha256sum or shasum, and curl or wget; no Node, npm, or compiler.
 #
-#   PEACOCK_RELEASE_REPOSITORY=your-org/peacock sh scripts/install.sh
+#   curl -fsSL https://github.com/insovo/Peacock/releases/latest/download/install.sh | sh
 #
 # Environment:
 #   PEACOCK_CHANNEL           release train to follow: stable, nightly, or preview
@@ -17,20 +17,20 @@
 # instead of fetching the release again.
 set -eu
 
-repo="${PEACOCK_RELEASE_REPOSITORY:-}"
+repo="${PEACOCK_RELEASE_REPOSITORY:-insovo/Peacock}"
 base_url="${PEACOCK_RELEASE_BASE_URL:-https://github.com/${repo}/releases/download}"
-t3_home="${PEACOCK_HOME:-$HOME/.peacock}"
-case "$t3_home" in
+peacock_home="${PEACOCK_HOME:-$HOME/.peacock}"
+case "$peacock_home" in
   /*) ;;
   *)
     # Preserve cwd's trailing newlines; trim only pwd's newline and the sentinel.
-    t3_cwd="$(pwd -P && printf .)"
-    t3_home="${t3_cwd%??}/$t3_home"
+    peacock_cwd="$(pwd -P && printf .)"
+    peacock_home="${peacock_cwd%??}/$peacock_home"
     ;;
 esac
 bin_dir="${PEACOCK_INSTALL_BIN_DIR:-$HOME/.local/bin}"
 # Trailing slashes would put `//` in the paths the peacock command guard compares.
-while [ "${t3_home%/}" != "$t3_home" ] && [ "$t3_home" != / ]; do t3_home="${t3_home%/}"; done
+while [ "${peacock_home%/}" != "$peacock_home" ] && [ "$peacock_home" != / ]; do peacock_home="${peacock_home%/}"; done
 while [ "${bin_dir%/}" != "$bin_dir" ] && [ "$bin_dir" != / ]; do bin_dir="${bin_dir%/}"; done
 # Absolute, so the PATH hint never adds a folder that changes with the working directory.
 case "$bin_dir" in /*) ;; *) bin_dir="$PWD/$bin_dir" ;; esac
@@ -60,13 +60,7 @@ step() {
   else printf '  %s\n' "$1" >&2; fi
 }
 if "$interactive"; then
-  printf '\n%s' "$bold" >&2
-  printf '  %s\n' '██████████ ████████ ' >&2
-  printf '  %s\n' '    ███       ▄██▀       Peacock' >&2
-  printf '  %s%s     %sCLI installer%s\n' '    ███       ████▄ ' "$reset" "$muted" "$reset$bold" >&2
-  printf '  %s\n' '    ███    ▄     ███' >&2
-  printf '  %s\n' '    ███    ███████▀ ' >&2
-  printf '%s\n' "$reset" >&2
+  printf '\n%s  Peacock%s\n  %sCLI installer%s\n\n' "$bold" "$reset" "$muted" "$reset" >&2
 fi
 step "Finding your release..."
 
@@ -230,7 +224,7 @@ esac
 
 stem="peacock-${version}-${platform}-${arch}"
 archive="${stem}.tar.gz"
-versions_dir="${t3_home}/runtime/versions"
+versions_dir="${peacock_home}/runtime/versions"
 target_dir="${versions_dir}/${version}"
 
 if [ -f "${target_dir}/.install-complete" ] && [ "$(cat "${target_dir}/.install-complete")" = "$version" ]; then
@@ -288,7 +282,7 @@ launcher_script() {
   printf '%s%s%s' "$launcher_head" "${quoted%x}" "$launcher_tail"
 }
 # The executable an unedited launcher script at $1 runs; a user's own wrapper prints nothing.
-script_t3() {
+script_peacock() {
   [ -f "$1" ] && [ ! -L "$1" ] && [ "$(wc -c < "$1")" -le 4096 ] || return 0
   contents="$(cat "$1"; printf x)"
   contents="${contents%x}"
@@ -302,7 +296,7 @@ script_t3() {
 # Replace only this home's own peacock launchers: into its versions, or the desktop app's launcher.
 # Anything else (a user's script, a copied binary) belongs to someone else.
 # Exactly <versions>/<version>/peacock ($1 under $2), never another program inside a version.
-version_t3() {
+version_peacock() {
   case "$1" in "$2"/*) ;; *) return 1 ;; esac
   case "${1#"$2"/}" in */*/*) return 1 ;; */peacock) return 0 ;; *) return 1 ;; esac
 }
@@ -315,7 +309,7 @@ if [ -e "${bin_dir}/peacock" ] || [ -L "${bin_dir}/peacock" ]; then
     existing="$(readlink "${bin_dir}/peacock" 2>/dev/null || true)"
     case "$existing" in /*) ;; *) existing="${bin_dir}/${existing}" ;; esac
   else
-    existing="$(script_t3 "${bin_dir}/peacock")"
+    existing="$(script_peacock "${bin_dir}/peacock")"
   fi
   if [ -n "$existing" ]; then
     # Through a symlinked Peacock home the path names the alias; resolve its folder to compare.
@@ -324,11 +318,11 @@ if [ -e "${bin_dir}/peacock" ] || [ -L "${bin_dir}/peacock" ]; then
     case "$existing" in
       */./* | */../* | */. | */..) ;;
       *)
-        if version_t3 "$existing" "$versions_dir" || version_t3 "$existing" "$real_versions_dir" ||
-          [ "$existing" = "${t3_home}/bin/peacock" ]; then owned=true; fi
+        if version_peacock "$existing" "$versions_dir" || version_peacock "$existing" "$real_versions_dir" ||
+          [ "$existing" = "${peacock_home}/bin/peacock" ]; then owned=true; fi
         ;;
     esac
-    if [ -n "$existing_dir" ] && version_t3 "${existing_dir}/${existing##*/}" "$real_versions_dir"; then
+    if [ -n "$existing_dir" ] && version_peacock "${existing_dir}/${existing##*/}" "$real_versions_dir"; then
       owned=true
     fi
   fi
@@ -352,7 +346,7 @@ rm -f "$launcher_tmp"
 trap - EXIT
 # Pruning keeps what this launcher points at; a background service cannot see bin_dir otherwise.
 launcher="$(CDPATH='' cd -P -- "$bin_dir" && pwd)/peacock"
-launchers="${t3_home}/runtime/launchers"
+launchers="${peacock_home}/runtime/launchers"
 grep -qxF "$launcher" "$launchers" 2>/dev/null || printf '%s\n' "$launcher" >> "$launchers"
 if "$interactive"; then printf '\r\033[2K' >&2; fi
 printf '  %sInstalled Peacock %s%s\n\n' "$green" "$version" "$reset" >&2
@@ -390,10 +384,10 @@ if [ -n "$path_rest" ]; then
 fi
 # A peacock earlier on PATH runs instead; the PATH command adds this folder last.
 # A PATH entry with a trailing slash gives `dir//peacock`.
-first_t3="$(command -v peacock 2>/dev/null | tr -s / || true)"
-case "$first_t3" in "" | "${bin_dir}/peacock") first_t3= ;; esac
-if [ -n "$first_t3" ]; then
-  printf '  Another peacock at %s runs first, so run %s%s/peacock%s to use this one.\n\n' "$first_t3" "$bold" "$bin_dir" "$reset"
+first_peacock="$(command -v peacock 2>/dev/null | tr -s / || true)"
+case "$first_peacock" in "" | "${bin_dir}/peacock") first_peacock= ;; esac
+if [ -n "$first_peacock" ]; then
+  printf '  Another peacock at %s runs first, so run %s%s/peacock%s to use this one.\n\n' "$first_peacock" "$bold" "$bin_dir" "$reset"
 else
   case ":${PATH}:" in
     *":${bin_dir}:"* | *":${bin_dir}/:"*) printf '  Run %speacock%s to use Peacock here, or %speacock up%s to use it from your other devices.\n\n' "$bold" "$reset" "$bold" "$reset" ;;

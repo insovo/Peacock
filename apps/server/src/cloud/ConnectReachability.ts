@@ -306,8 +306,17 @@ const make = Effect.gen(function* () {
   const probeEndpoint = Effect.fn("ConnectReachability.probeEndpoint")(
     function* (hostname: string) {
       const response = yield* httpClient
-        .get(`https://${hostname}/.well-known/t3/environment`, { acceptJson: true })
-        .pipe(Effect.timeoutOption(ENDPOINT_REQUEST_TIMEOUT));
+        .get(`https://${hostname}/.well-known/peacock/environment`, { acceptJson: true })
+        .pipe(
+          Effect.filterOrElse(
+            (response) => response.status !== 404,
+            () =>
+              httpClient.get(`https://${hostname}/.well-known/t3/environment`, {
+                acceptJson: true,
+              }),
+          ),
+          Effect.timeoutOption(ENDPOINT_REQUEST_TIMEOUT),
+        );
       if (Option.isNone(response)) return { kind: "timeout" } satisfies EndpointProbe;
       const { status } = response.value;
       if (status !== 530) return { kind: "status", status } satisfies EndpointProbe;

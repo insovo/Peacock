@@ -578,7 +578,7 @@ describe("threadLinkContextReferences", () => {
     const pasted = threadLinkContextReferences(
       [
         "https://app.peacock.invalid/threads/env-1/t1",
-        "<t3-thread://v2/env-1/t2>",
+        "<peacock-thread://v2/env-1/t2>",
         "[Written](https://app.peacock.invalid/threads/env-2/t3)",
       ].join(" "),
       [],
@@ -607,15 +607,18 @@ describe("threadLinkContextReferences", () => {
     );
     expect(pasted.records).toEqual([copied, threadContextRecord(thread("env-9", "t9"), "Here")]);
     expect(
-      threadLinkContextReferences("https://app.peacock.invalid/threads/env-9/t9", [], () => undefined)
-        .records,
+      threadLinkContextReferences(
+        "https://app.peacock.invalid/threads/env-9/t9",
+        [],
+        () => undefined,
+      ).records,
     ).toEqual([threadContextRecord(thread("env-9", "t9"), "Thread")]);
   });
 
   it("keeps links it may not chip, v1 links, and links in code as written", () => {
     const text = [
       "https://app.peacock.invalid/threads/elsewhere/t1",
-      "[Old](t3-thread://v1/t2)",
+      "[Old](peacock-thread://v1/t2)",
       "`https://app.peacock.invalid/threads/env-1/t3`",
     ].join(" ");
     const pasted = threadLinkContextReferences(
